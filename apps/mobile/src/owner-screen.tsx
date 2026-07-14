@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { OwnerProfile } from "@walkies/contracts";
 import type { DogSummary } from "@walkies/contracts";
 import { ownerProfileInputSchema } from "@walkies/contracts";
@@ -60,12 +60,13 @@ function OwnerOnboarding({ accessToken, onSaved }: { accessToken: string; onSave
   );
 }
 
-export function SignedInApp({ accessToken }: { accessToken: string }) {
+export function SignedInApp({ accessToken, pendingInvitation, onInvitationJoined }: { accessToken: string; pendingInvitation: string | null; onInvitationJoined: () => void }) {
   const [owner, setOwner] = useState<OwnerProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dogs, setDogs] = useState<DogSummary[]>([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const routedInvitation = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -81,10 +82,10 @@ export function SignedInApp({ accessToken }: { accessToken: string }) {
   return (
     <SignedInStack.Navigator screenOptions={{ animation: "default", animationMatchesGesture: true, headerShown: false }}>
       <SignedInStack.Screen name="Dogs">
-        {({ navigation }) => <DogExperience accessToken={accessToken} onOpenPacks={() => navigation.navigate("Packs")} onReady={setDogs} ownerName={owner.firstName} />}
+        {({ navigation }) => <DogExperience accessToken={accessToken} onOpenPacks={() => navigation.navigate("Packs")} onReady={(loadedDogs) => { setDogs(loadedDogs); if (pendingInvitation && loadedDogs.length > 0 && routedInvitation.current !== pendingInvitation) { routedInvitation.current = pendingInvitation; navigation.navigate("Packs"); } }} ownerName={owner.firstName} />}
       </SignedInStack.Screen>
       <SignedInStack.Screen name="Packs">
-        {({ navigation }) => <PackWorkspace accessToken={accessToken} dogs={dogs} onBackToDogs={() => navigation.goBack()} />}
+        {({ navigation }) => <PackWorkspace accessToken={accessToken} dogs={dogs} initialInvitation={pendingInvitation} onBackToDogs={() => navigation.goBack()} onInvitationJoined={onInvitationJoined} />}
       </SignedInStack.Screen>
     </SignedInStack.Navigator>
   );

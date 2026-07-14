@@ -3,12 +3,16 @@ import {
   packInputSchema,
   packJoinInputSchema,
   type DogSummary,
+  type PackInvitation,
   type PackSummary,
   type PackVisibility,
 } from "@walkies/contracts";
 import { randomUUID } from "expo-crypto";
-import { ArrowLeft, Plus, Users } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import * as Linking from "expo-linking";
+import { ArrowLeft, ChevronDown, Plus, ScanLine, Share2, Users } from "lucide-react-native";
+import { Pressable, Share, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import {
   ApiError,
   createPack,
@@ -31,6 +35,8 @@ import {
   ScreenHeading,
   useSystemBack,
 } from "./components";
+import { publicConfig } from "./config";
+import { createPackInvitationUrl, parsePackInvitation } from "./pack-invitation";
 import { supabase } from "./supabase";
 import { colors, styles } from "./theme";
 import { returnToPackListState } from "./navigation-decisions";
@@ -332,11 +338,11 @@ function OrganiserPack({
   pack: PackSummary;
   onBack: () => void;
 }) {
-  const [inviteKey] = useState(() => randomUUID());
+  const [inviteKey, setInviteKey] = useState(() => randomUUID());
+  const [invitation, setInvitation] = useState<PackInvitation | null>(null);
   const [members, setMembers] = useState<
     import("@walkies/contracts").PackMembershipSummary[]
   >([]);
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   useEffect(() => {
@@ -356,27 +362,55 @@ function OrganiserPack({
     if (busyAction) return;
     setBusyAction("invite");
     setError(null);
-    setMessage(null);
     try {
-      const invitation = await createPackInvitation(
-        accessToken,
-        pack.id,
-        {
-          expiresAt: new Date(
-            Date.now() + 7 * 24 * 60 * 60 * 1000,
-          ).toISOString(),
-          maxUses: 25,
-        },
-        inviteKey,
-      );
-      setMessage(
-        `Invite code: ${invitation.code}. Expires ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(invitation.expiresAt))}.`,
+      setInvitation(
+        await createPackInvitation(
+          accessToken,
+          pack.id,
+          {
+            expiresAt: new Date(
+              Date.now() + 7 * 24 * 60 * 60 * 1000,
+            ).toISOString(),
+            maxUses: 25,
+          },
+          inviteKey,
+        ),
       );
     } catch (caught) {
       setError(messageFor(caught));
     } finally {
       setBusyAction(null);
     }
+  }
+  async function shareInvitation() {
+    if (!invitation || busyAction) return;
+    setBusyAction("share");
+    setError(null);
+    try {
+      const url = createPackInvitationUrl(
+        invitation.code,
+        publicConfig.inviteUrl,
+      );
+      const expiry = new Intl.DateTimeFormat(undefined, {
+        dateStyle: "medium",
+      }).format(new Date(invitation.expiresAt));
+      await Share.share({
+        message: `Join ${pack.name} on Walkies. This invitation expires ${expiry}.\n\n${url}`,
+        url,
+        title: `Join ${pack.name} on Walkies`,
+      });
+    } catch {
+      setError(
+        "Walkies could not open sharing. Try again or let the other owner scan the QR code.",
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+  function createAnotherInvitation() {
+    setInvitation(null);
+    setInviteKey(randomUUID());
+    setError(null);
   }
   async function decide(ownerId: string, state: "active" | "declined") {
     if (busyAction) return;
@@ -430,16 +464,80 @@ function OrganiserPack({
       </View>
     </>
   );
+  const invitationUrl = invitation
+    ? createPackInvitationUrl(invitation.code, publicConfig.inviteUrl)
+    : null;
   const footer = (
     <>
-      {message ? <Notice kind="success" text={message} /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
-      <PrimaryButton
-        label="Create 7-day invite"
-        loading={busyAction === "invite"}
-        loadingLabel="Creating invitation"
-        onPress={() => void invite()}
-      />
+      {invitation && invitationUrl ? (
+        <View style={styles.invitationPanel}>
+          <Text style={styles.invitationTitle}>Invite owners to {pack.name}</Text>
+          <Text style={styles.invitationText}>
+            They can scan this QR code or open the link you share. This
+            organiser invitation joins the Pack immediately.
+          </Text>
+          <View
+            accessibilityLabel={`QR invitation for ${pack.name}`}
+            style={styles.qrFrame}
+          >
+            <QRCode
+              backgroundColor={colors.paper}
+              color={colors.ink}
+              quietZone={12}
+              size={220}
+              value={invitationUrl}
+            />
+          </View>
+          <Text style={styles.invitationMeta}>
+            Expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(invitation.expiresAt))}
+            {" · "}
+            {invitation.maxUses - invitation.useCount} uses remaining
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{
+              busy: busyAction === "share",
+              disabled: busyAction !== null,
+            }}
+            disabled={busyAction !== null}
+            onPress={() => void shareInvitation()}
+            style={({ pressed }) => [
+              styles.primaryButton,
+              pressed && styles.buttonPressed,
+              busyAction !== null && styles.buttonDisabled,
+            ]}
+          >
+            <Text style={styles.primaryButtonText}>
+              {busyAction === "share" ? "Opening sharing" : "Share invitation"}
+            </Text>
+            <Share2
+              accessibilityElementsHidden
+              color={colors.paper}
+              importantForAccessibility="no-hide-descendants"
+              size={19}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busyAction !== null}
+            onPress={createAnotherInvitation}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.secondaryButtonText}>Create a new invite</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <PrimaryButton
+          label="Create 7-day invite"
+          loading={busyAction === "invite"}
+          loadingLabel="Creating invitation"
+          onPress={() => void invite()}
+        />
+      )}
     </>
   );
   return (
@@ -544,26 +642,113 @@ function MemberPack({
   );
 }
 
+function PackInvitationScanner({
+  loading,
+  onBack,
+  onScanned,
+}: {
+  loading: boolean;
+  onBack: () => void;
+  onScanned: (value: string) => Promise<void>;
+}) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [scanLocked, setScanLocked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleScan(value: string) {
+    if (scanLocked || loading) return;
+    setScanLocked(true);
+    setError(null);
+    try {
+      await onScanned(value);
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Walkies could not open that invitation. Try scanning again.",
+      );
+      setScanLocked(false);
+    }
+  }
+
+  if (!permission) return <LoadingScreen label="Checking camera access" />;
+  if (!permission.granted) {
+    return (
+      <Screen>
+        <Pressable accessibilityRole="button" onPress={onBack} style={styles.textButton}>
+          <ArrowLeft accessibilityElementsHidden color={colors.forest} importantForAccessibility="no-hide-descendants" size={18} />
+          <Text style={styles.textButtonLabel}>All Packs</Text>
+        </Pressable>
+        <Text style={styles.step}>SCAN INVITATION</Text>
+        <ScreenHeading>Open a Pack invitation.</ScreenHeading>
+        <Text style={styles.body}>Walkies only uses the camera while this scanner is open.</Text>
+        {permission.canAskAgain ? (
+          <PrimaryButton label="Allow camera access" onPress={() => void requestPermission()} />
+        ) : (
+          <>
+            <Notice kind="error" text="Camera access is turned off. Enable it in Settings, then return to scan the invitation." />
+            <PrimaryButton label="Open Settings" onPress={() => void Linking.openSettings()} />
+          </>
+        )}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <Pressable accessibilityRole="button" onPress={onBack} style={styles.textButton}>
+        <ArrowLeft accessibilityElementsHidden color={colors.forest} importantForAccessibility="no-hide-descendants" size={18} />
+        <Text style={styles.textButtonLabel}>All Packs</Text>
+      </Pressable>
+      <Text style={styles.step}>SCAN INVITATION</Text>
+      <ScreenHeading>Point at the organiser’s QR code.</ScreenHeading>
+      <Text style={styles.body}>Hold the full square inside the frame. Walkies will open the Pack when it recognises a valid invitation.</Text>
+      <View style={styles.scannerFrame}>
+        <CameraView
+          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+          facing="back"
+          onBarcodeScanned={scanLocked ? undefined : ({ data }) => void handleScan(data)}
+          style={styles.scannerCamera}
+        />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.scannerGuide} />
+      </View>
+      {loading ? <Notice kind="success" text="Invitation recognised. Opening the Pack…" /> : null}
+      {error ? <Notice kind="error" text={error} /> : null}
+      {error ? (
+        <Pressable accessibilityRole="button" onPress={() => { setError(null); setScanLocked(false); }} style={styles.secondaryButton}>
+          <Text style={styles.secondaryButtonText}>Scan again</Text>
+        </Pressable>
+      ) : null}
+    </Screen>
+  );
+}
+
 export function PackWorkspace({
   accessToken,
   dogs,
+  initialInvitation,
   onBackToDogs,
+  onInvitationJoined,
 }: {
   accessToken: string;
   dogs: DogSummary[];
+  initialInvitation?: string | null;
   onBackToDogs: () => void;
+  onInvitationJoined?: () => void;
 }) {
   const [packs, setPacks] = useState<PackSummary[]>([]);
   const [mode, setMode] = useState<
-    "list" | "create" | "join" | "organise" | "member"
+    "list" | "create" | "join" | "organise" | "member" | "scan"
   >("list");
   const [selected, setSelected] = useState<PackSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteCode, setInviteCode] = useState("");
+  const [showInviteFallback, setShowInviteFallback] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [openingInvite, setOpeningInvite] = useState(false);
+  const [openedInitialInvitation, setOpenedInitialInvitation] = useState<string | null>(null);
   function returnToList() {
     const next = returnToPackListState();
     setError(next.error);
@@ -608,6 +793,11 @@ export function PackWorkspace({
       active = false;
     };
   }, [accessToken, loadAttempt]);
+  useEffect(() => {
+    if (!initialInvitation || openedInitialInvitation === initialInvitation) return;
+    setOpenedInitialInvitation(initialInvitation);
+    void openInvite(initialInvitation).catch(() => undefined);
+  }, [initialInvitation, openedInitialInvitation]);
   if (loading) return <LoadingScreen label="Loading local Packs" />;
   if (loadError)
     return (
@@ -636,7 +826,7 @@ export function PackWorkspace({
         dogs={dogs}
         invitationCode={inviteCode.trim() || null}
         onCancel={returnToList}
-        onJoined={() => void refreshList()}
+        onJoined={() => { onInvitationJoined?.(); void refreshList(); }}
         pack={selected}
       />
     );
@@ -650,25 +840,34 @@ export function PackWorkspace({
     );
   if (mode === "member" && selected)
     return <MemberPack onBack={returnToList} pack={selected} />;
-  async function openInvite() {
-    const code = inviteCode.trim();
-    if (!code) {
-      setError("Enter an invitation code first.");
-      return;
-    }
+  async function openInvite(value = inviteCode) {
     if (openingInvite) return;
     setOpeningInvite(true);
     setError(null);
     try {
+      const code = parsePackInvitation(value, publicConfig.inviteUrl);
       const pack = await lookupPackInvitation(accessToken, code);
+      setInviteCode(code);
       setSelected(pack);
       setMode("join");
     } catch (caught) {
-      setError(messageFor(caught));
+      const invitationError = caught instanceof Error && caught.name === "InvalidPackInvitationError"
+        ? "That QR code or link is not a valid Walkies Pack invitation."
+        : messageFor(caught);
+      setError(invitationError);
+      throw new Error(invitationError);
     } finally {
       setOpeningInvite(false);
     }
   }
+  if (mode === "scan")
+    return (
+      <PackInvitationScanner
+        loading={openingInvite}
+        onBack={returnToList}
+        onScanned={openInvite}
+      />
+    );
   const header = (
     <>
       <Pressable
@@ -709,24 +908,43 @@ export function PackWorkspace({
           />
         </Pressable>
       </View>
-      <Field
-        autoCapitalize="none"
-        label="Join with an invitation code"
-        maxLength={36}
-        onChangeText={(value) => {
-          setInviteCode(value);
-          setError(null);
-        }}
-        placeholder="Enter the code an organiser shared"
-        value={inviteCode}
-      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setMode("scan")}
+        style={({ pressed }) => [styles.scanButton, pressed && styles.buttonPressed]}
+      >
+        <ScanLine accessibilityElementsHidden color={colors.paper} importantForAccessibility="no-hide-descendants" size={20} />
+        <Text style={styles.primaryButtonText}>Scan Pack invitation</Text>
+      </Pressable>
       {error ? <Notice kind="error" text={error} /> : null}
-      <PrimaryButton
-        label="Open invitation"
-        loading={openingInvite}
-        loadingLabel="Opening invitation"
-        onPress={() => void openInvite()}
-      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showInviteFallback }}
+        onPress={() => setShowInviteFallback((shown) => !shown)}
+        style={({ pressed }) => [styles.moreWaysButton, pressed && styles.buttonPressed]}
+      >
+        <Text style={styles.textButtonLabel}>More ways to join</Text>
+        <ChevronDown accessibilityElementsHidden color={colors.leaf} importantForAccessibility="no-hide-descendants" rotation={showInviteFallback ? 180 : 0} size={18} />
+      </Pressable>
+      {showInviteFallback ? (
+        <View style={styles.inviteFallback}>
+          <Field
+            autoCapitalize="none"
+            autoCorrect={false}
+            label="Paste invitation link or code"
+            maxLength={500}
+            onChangeText={(value) => { setInviteCode(value); setError(null); }}
+            placeholder="Paste the invitation here"
+            value={inviteCode}
+          />
+          <PrimaryButton
+            label="Open invitation"
+            loading={openingInvite}
+            loadingLabel="Opening invitation"
+            onPress={() => void openInvite().catch(() => undefined)}
+          />
+        </View>
+      ) : null}
     </>
   );
   const empty = (

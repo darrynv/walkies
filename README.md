@@ -87,7 +87,12 @@ The mobile application is under `apps/mobile` and targets Expo SDK 54. Copy its 
 EXPO_PUBLIC_SUPABASE_URL
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 EXPO_PUBLIC_API_URL
+EXPO_PUBLIC_INVITE_URL
 ```
+
+`EXPO_PUBLIC_INVITE_URL` is the HTTPS origin that serves Pack invitation links, such as
+`https://join.walkies.example`. Invitation bearer tokens are placed in the URL fragment so they
+are not sent in HTTP requests or access logs.
 
 Never place the Supabase secret key or `DATABASE_URL` in an `EXPO_PUBLIC_` variable. For an iOS
 Simulator on the same Mac, the API URL can be `http://127.0.0.1:3000`. A physical device needs an

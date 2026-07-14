@@ -2,6 +2,7 @@ interface PublicConfig {
   supabaseUrl: string;
   supabasePublishableKey: string;
   apiUrl: string;
+  inviteUrl: string;
   authRedirectUrl: string | undefined;
 }
 
@@ -22,5 +23,6 @@ export const publicConfig: PublicConfig = {
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   ),
   apiUrl: requirePublicValue("EXPO_PUBLIC_API_URL", process.env.EXPO_PUBLIC_API_URL),
+  inviteUrl: requirePublicValue("EXPO_PUBLIC_INVITE_URL", process.env.EXPO_PUBLIC_INVITE_URL),
   authRedirectUrl: process.env.EXPO_PUBLIC_AUTH_REDIRECT_URL?.replace(/\/$/, ""),
 };

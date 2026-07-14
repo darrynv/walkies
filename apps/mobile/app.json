@@ -32,6 +32,13 @@
     },
     "plugins": [
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Walkies to use your camera to scan Pack invitations.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "configureAndroidBackup": true

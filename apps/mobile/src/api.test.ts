@@ -4,6 +4,7 @@ jest.mock("./config", () => ({
   publicConfig: {
     apiUrl: "https://api.example.test",
     authRedirectUrl: undefined,
+    inviteUrl: "https://join.walkies.example",
     supabasePublishableKey: "test-key",
     supabaseUrl: "https://supabase.example.test",
   },
