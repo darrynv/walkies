@@ -1,4 +1,5 @@
 import { useState } from "react";
+import * as Linking from "expo-linking";
 import { Pressable, Text, View } from "react-native";
 import { ShieldCheck } from "lucide-react-native";
 import { Field, Notice, PrimaryButton, Screen, ScreenHeading } from "./components";
@@ -9,6 +10,7 @@ import { colors, styles } from "./theme";
 type AuthMode = "sign-in" | "sign-up";
 
 export function AuthScreen() {
+  const authRedirectUrl = publicConfig.authRedirectUrl ?? Linking.createURL("auth/callback");
   const [mode, setMode] = useState<AuthMode>("sign-up");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,13 +31,13 @@ export function AuthScreen() {
       const result = mode === "sign-up"
         ? await supabase.auth.signUp({
             ...credentials,
-            options: { emailRedirectTo: publicConfig.authRedirectUrl },
+            options: { emailRedirectTo: authRedirectUrl },
           })
         : await supabase.auth.signInWithPassword(credentials);
       if (result.error) {
         setError(result.error.message);
       } else if (mode === "sign-up" && !result.data.session) {
-        setMessage("Check your email to confirm your account, then return here to sign in.");
+        setMessage("Check your email to confirm your account. The confirmation link will return you to Walkies.");
         setMode("sign-in");
       }
     } catch {

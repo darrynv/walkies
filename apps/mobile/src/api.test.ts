@@ -3,7 +3,7 @@ import { ApiError, messageForApiError } from "./api";
 jest.mock("./config", () => ({
   publicConfig: {
     apiUrl: "https://api.example.test",
-    authRedirectUrl: "walkies://auth/confirm",
+    authRedirectUrl: undefined,
     supabasePublishableKey: "test-key",
     supabaseUrl: "https://supabase.example.test",
   },

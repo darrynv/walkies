@@ -2,7 +2,7 @@ interface PublicConfig {
   supabaseUrl: string;
   supabasePublishableKey: string;
   apiUrl: string;
-  authRedirectUrl: string;
+  authRedirectUrl: string | undefined;
 }
 
 function requirePublicValue(name: string, value: string | undefined): string {
@@ -22,8 +22,5 @@ export const publicConfig: PublicConfig = {
     process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   ),
   apiUrl: requirePublicValue("EXPO_PUBLIC_API_URL", process.env.EXPO_PUBLIC_API_URL),
-  authRedirectUrl: requirePublicValue(
-    "EXPO_PUBLIC_AUTH_REDIRECT_URL",
-    process.env.EXPO_PUBLIC_AUTH_REDIRECT_URL,
-  ),
+  authRedirectUrl: process.env.EXPO_PUBLIC_AUTH_REDIRECT_URL?.replace(/\/$/, ""),
 };

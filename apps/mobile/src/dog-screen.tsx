@@ -36,6 +36,7 @@ import {
 } from "./components";
 import { supabase } from "./supabase";
 import { colors, styles } from "./theme";
+import { previousTemperamentStep } from "./navigation-decisions";
 
 const sexOptions = [{ value: "female", label: "Female" }, { value: "male", label: "Male" }] as const;
 const yesNoOptions = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
@@ -142,9 +143,14 @@ function TemperamentWizard({ accessToken, dog, onDeferred, onSaved }: { accessTo
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useSystemBack(step > 1, () => {
+  useSystemBack(true, () => {
     setError(null);
-    setStep((current) => current - 1);
+    const previousStep = previousTemperamentStep(step);
+    if (previousStep === null) {
+      onDeferred();
+      return;
+    }
+    setStep(previousStep);
   });
 
   function next() {
