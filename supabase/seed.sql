@@ -1,0 +1,1 @@
+-- Intentionally empty. Deterministic fixtures are created by integration tests.

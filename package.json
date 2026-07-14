@@ -1,0 +1,24 @@
+{
+  "name": "walkies",
+  "private": true,
+  "packageManager": "pnpm@10.13.1",
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "scripts": {
+    "build": "turbo build",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "db:lint": "supabase db lint --local --schema walkies --level warning --fail-on error",
+    "db:reset:ci": "supabase db reset --local --no-seed",
+    "expo:check": "pnpm --filter mobile expo:check",
+    "expo:export": "pnpm --filter mobile export:ci",
+    "test:android:login": "node --env-file=.env scripts/android-test-login.mjs",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.5",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

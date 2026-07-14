@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-13T23:51:45Z",
+  "title": "Design System: Walkies",
+  "extensions": {
+    "colorMeta": {
+      "canvas": { "role": "neutral", "displayName": "Canvas", "canonical": "#f4f0e6", "tonalRamp": ["oklch(15% 0.02 90)", "oklch(27% 0.02 90)", "oklch(39% 0.02 90)", "oklch(51% 0.02 90)", "oklch(63% 0.02 90)", "oklch(75% 0.02 90)", "oklch(87% 0.02 90)", "oklch(95% 0.02 90)"] },
+      "field-paper": { "role": "neutral", "displayName": "Field Paper", "canonical": "#fffdf7", "tonalRamp": ["oklch(15% 0.01 90)", "oklch(27% 0.01 90)", "oklch(39% 0.01 90)", "oklch(51% 0.01 90)", "oklch(63% 0.01 90)", "oklch(75% 0.01 90)", "oklch(87% 0.01 90)", "oklch(95% 0.01 90)"] },
+      "bushland-forest": { "role": "primary", "displayName": "Bushland Forest", "canonical": "#153f35", "tonalRamp": ["oklch(15% 0.05 165)", "oklch(27% 0.05 165)", "oklch(39% 0.05 165)", "oklch(51% 0.05 165)", "oklch(63% 0.05 165)", "oklch(75% 0.05 165)", "oklch(87% 0.05 165)", "oklch(95% 0.05 165)"] },
+      "eucalyptus": { "role": "primary", "displayName": "Eucalyptus", "canonical": "#296450", "tonalRamp": ["oklch(15% 0.07 160)", "oklch(27% 0.07 160)", "oklch(39% 0.07 160)", "oklch(51% 0.07 160)", "oklch(63% 0.07 160)", "oklch(75% 0.07 160)", "oklch(87% 0.07 160)", "oklch(95% 0.07 160)"] },
+      "terracotta": { "role": "secondary", "displayName": "Terracotta", "canonical": "#a5472d", "tonalRamp": ["oklch(15% 0.12 35)", "oklch(27% 0.12 35)", "oklch(39% 0.12 35)", "oklch(51% 0.12 35)", "oklch(63% 0.12 35)", "oklch(75% 0.12 35)", "oklch(87% 0.12 35)", "oklch(95% 0.12 35)"] },
+      "deep-ink": { "role": "neutral", "displayName": "Deep Ink", "canonical": "#17312b", "tonalRamp": ["oklch(15% 0.03 165)", "oklch(27% 0.03 165)", "oklch(39% 0.03 165)", "oklch(51% 0.03 165)", "oklch(63% 0.03 165)", "oklch(75% 0.03 165)", "oklch(87% 0.03 165)", "oklch(95% 0.03 165)"] },
+      "body-ink": { "role": "neutral", "displayName": "Body Ink", "canonical": "#4c554f", "tonalRamp": ["oklch(15% 0.02 155)", "oklch(27% 0.02 155)", "oklch(39% 0.02 155)", "oklch(51% 0.02 155)", "oklch(63% 0.02 155)", "oklch(75% 0.02 155)", "oklch(87% 0.02 155)", "oklch(95% 0.02 155)"] },
+      "muted-ink": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#6c6d67", "tonalRamp": ["oklch(15% 0.01 105)", "oklch(27% 0.01 105)", "oklch(39% 0.01 105)", "oklch(51% 0.01 105)", "oklch(63% 0.01 105)", "oklch(75% 0.01 105)", "oklch(87% 0.01 105)", "oklch(95% 0.01 105)"] },
+      "boundary": { "role": "neutral", "displayName": "Boundary", "canonical": "#b9b3a6", "tonalRamp": ["oklch(15% 0.02 80)", "oklch(27% 0.02 80)", "oklch(39% 0.02 80)", "oklch(51% 0.02 80)", "oklch(63% 0.02 80)", "oklch(75% 0.02 80)", "oklch(87% 0.02 80)", "oklch(95% 0.02 80)"] },
+      "soft-ground": { "role": "neutral", "displayName": "Soft Ground", "canonical": "#e5dfd1", "tonalRamp": ["oklch(15% 0.02 80)", "oklch(27% 0.02 80)", "oklch(39% 0.02 80)", "oklch(51% 0.02 80)", "oklch(63% 0.02 80)", "oklch(75% 0.02 80)", "oklch(87% 0.02 80)", "oklch(95% 0.02 80)"] },
+      "error-ground": { "role": "secondary", "displayName": "Error Ground", "canonical": "#fae8e3", "tonalRamp": ["oklch(15% 0.04 35)", "oklch(27% 0.04 35)", "oklch(39% 0.04 35)", "oklch(51% 0.04 35)", "oklch(63% 0.04 35)", "oklch(75% 0.04 35)", "oklch(87% 0.04 35)", "oklch(95% 0.04 35)"] },
+      "success-ground": { "role": "primary", "displayName": "Success Ground", "canonical": "#e3eee7", "tonalRamp": ["oklch(15% 0.03 155)", "oklch(27% 0.03 155)", "oklch(39% 0.03 155)", "oklch(51% 0.03 155)", "oklch(63% 0.03 155)", "oklch(75% 0.03 155)", "oklch(87% 0.03 155)", "oklch(95% 0.03 155)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Primary screen titles and the Walkies wordmark." },
+      "title": { "displayName": "Title", "purpose": "Dog names, Pack names, and compact content headings." },
+      "body": { "displayName": "Body", "purpose": "Explanations and decision support." },
+      "label": { "displayName": "Label", "purpose": "Fields, choices, metadata, and compact orientation." },
+      "action": { "displayName": "Action", "purpose": "Primary commands and high-priority text actions." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "pressed-feedback", "value": "opacity 1 -> 0.82", "purpose": "Immediate touch confirmation on pressable controls." }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single clearest next responsible action.",
+      "html": "<button class=\"ds-btn-primary\">Continue <span aria-hidden=\"true\">→</span></button>",
+      "css": ".ds-btn-primary { min-height:54px; display:flex; align-items:center; justify-content:center; gap:10px; padding:15px 16px; border:0; border-radius:7px; background:#153f35; color:#fffdf7; font:800 16px Manrope,sans-serif; transition:opacity 180ms ease-out; } .ds-btn-primary:hover { opacity:.9; } .ds-btn-primary:active { opacity:.82; } .ds-btn-primary:focus-visible { outline:3px solid #91b4a3; outline-offset:3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A bordered alternative for reversible or lower-priority actions.",
+      "html": "<button class=\"ds-btn-secondary\">Add another dog</button>",
+      "css": ".ds-btn-secondary { min-height:50px; padding:14px 16px; border:1px solid #80958c; border-radius:7px; background:transparent; color:#153f35; font:800 15px Manrope,sans-serif; transition:background 180ms ease-out; } .ds-btn-secondary:hover { background:#e3eee7; } .ds-btn-secondary:active { opacity:.82; } .ds-btn-secondary:focus-visible { outline:3px solid #91b4a3; outline-offset:3px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A clearly labelled field for identity, profile, and Pack details.",
+      "html": "<label class=\"ds-field\"><span>Dog's name</span><input placeholder=\"Banjo\" /></label>",
+      "css": ".ds-field { display:grid; gap:7px; color:#283d36; font:700 13px Manrope,sans-serif; } .ds-field input { min-height:52px; padding:0 15px; border:1px solid #b9b3a6; border-radius:7px; background:#fffdf7; color:#172720; font:400 16px Manrope,sans-serif; } .ds-field input::placeholder { color:#77736a; } .ds-field input:focus-visible { outline:3px solid #91b4a3; outline-offset:1px; border-color:#296450; }"
+    },
+    {
+      "name": "Choice",
+      "kind": "chip",
+      "refersTo": "choice",
+      "description": "A compact radio or checkbox choice with explicit unselected styling.",
+      "html": "<button class=\"ds-choice\" aria-pressed=\"false\">Parallel walks</button>",
+      "css": ".ds-choice { min-height:44px; padding:10px 14px; border:1px solid #b9b3a6; border-radius:7px; background:#fffdf7; color:#4c554f; font:600 14px Manrope,sans-serif; } .ds-choice:hover { border-color:#296450; } .ds-choice[aria-pressed=\"true\"] { border-color:#296450; background:#e3eee7; color:#153f35; font-weight:800; } .ds-choice:focus-visible { outline:3px solid #91b4a3; outline-offset:2px; }"
+    },
+    {
+      "name": "Status Notice",
+      "kind": "custom",
+      "description": "Inline semantic feedback placed beside the affected action.",
+      "html": "<div class=\"ds-notice\" role=\"status\">Check your email to confirm your account.</div>",
+      "css": ".ds-notice { padding:13px; border:1px solid #91b4a3; border-radius:7px; background:#e3eee7; color:#283d36; font:400 14px/20px Manrope,sans-serif; }"
+    },
+    {
+      "name": "Open List Row",
+      "kind": "custom",
+      "description": "The default repeated-content pattern for dogs and Packs, without card chrome.",
+      "html": "<div class=\"ds-list-row\"><div><strong>Banjo</strong><span>Greyhound · Newtown</span></div><b>REV 1</b></div>",
+      "css": ".ds-list-row { display:flex; justify-content:space-between; gap:16px; padding:18px 0; border-top:1px solid #b9b3a6; color:#17312b; font-family:Manrope,sans-serif; } .ds-list-row strong { display:block; font:700 22px Fraunces,serif; } .ds-list-row span { display:block; margin-top:5px; color:#4c554f; font-size:14px; } .ds-list-row b { color:#296450; font-size:12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Neighbourhood Field Guide",
+    "overview": "Walkies should feel like a well-used local guide: observant, calm, and direct enough to support responsible decisions outdoors. Warm field-paper surfaces and bushland greens make the product neighbourly, while firm borders, compact controls, and plainspoken states keep it trustworthy. The interface is expressive in headings and restrained everywhere work is being done. This is an adaptive native product, not a website squeezed onto a phone.",
+    "keyCharacteristics": [
+      "Warm, high-legibility surfaces grounded by deep green ink.",
+      "Tactile, matter-of-fact controls with compact curves and explicit selected states.",
+      "Editorial Fraunces moments supported by workhorse Manrope UI text.",
+      "Flat hierarchy built from borders, tonal bands, spacing, and native structure.",
+      "Safety and privacy guidance placed beside the decision it affects."
+    ],
+    "rules": [
+      { "name": "The Sparse Terracotta Rule", "body": "Terracotta is an orientation accent, not a second action color. If it appears across an entire screen, it has been overused.", "section": "colors" },
+      { "name": "The Compatibility State Rule", "body": "Green does not mean a guarantee of safety. Pair every compatibility or success color with explicit language about status and responsibility.", "section": "colors" },
+      { "name": "The One Editorial Moment Rule", "body": "Use Fraunces for one clear heading level at a time. Manrope owns all task UI, and display type never enters buttons or form labels.", "section": "typography" },
+      { "name": "The Native Scaling Rule", "body": "The coded sizes are the current baseline, not permission to block Dynamic Type or Android font scaling. New components must grow without hiding controls or truncating safety content.", "section": "typography" },
+      { "name": "The No Decorative Shadow Rule", "body": "Never add a shadow to make a control feel premium. Use spacing, a boundary, or the platform's structural elevation only when navigation or modality requires it.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep primary action color exclusive to the clearest next responsible step.",
+      "Do use 24px screen gutters, 17-24px section rhythm, and open bands before introducing containers.",
+      "Do preserve iOS 44pt and Android 48dp minimum targets, system Back behavior, text scaling, reduced motion, and screen-reader semantics.",
+      "Do pair every state color with text, shape, iconography, or accessibility state.",
+      "Do place privacy, compatibility, and safety context beside the decision it changes."
+    ],
+    "donts": [
+      "Don't make Walkies feel like a cute pet social network: no novelty-first dog content, gamified popularity, infantilising language, or attention-seeking interactions.",
+      "Don't turn repeated dogs, Packs, or settings into identical card grids; use rows, bands, and native lists.",
+      "Don't use terracotta as a competing call-to-action color or as broad decoration.",
+      "Don't add decorative shadows, glass surfaces, gradient text, colored side-stripe borders, or oversized rounded pills.",
+      "Don't rely on color alone for temperament, membership, invitation, error, or compatibility states.",
+      "Don't freeze text sizes, hide native Back behavior, or ship one platform's navigation conventions unchanged on the other."
+    ]
+  }
+}
