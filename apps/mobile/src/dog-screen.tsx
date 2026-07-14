@@ -38,23 +38,38 @@ import { supabase } from "./supabase";
 import { colors, styles } from "./theme";
 import { previousTemperamentStep } from "./navigation-decisions";
 
-const sexOptions = [{ value: "female", label: "Female" }, { value: "male", label: "Male" }] as const;
-const yesNoOptions = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] as const;
+const sexOptions = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+] as const;
+const yesNoOptions = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+] as const;
 const weightOptions = [
-  { value: "toy", label: "Toy" }, { value: "small", label: "Small" },
-  { value: "medium", label: "Medium" }, { value: "large", label: "Large" },
+  { value: "toy", label: "Toy" },
+  { value: "small", label: "Small" },
+  { value: "medium", label: "Medium" },
+  { value: "large", label: "Large" },
   { value: "giant", label: "Giant" },
 ] as const;
 const playOptions = [
-  { value: "chase", label: "Chase" }, { value: "wrestle", label: "Wrestle" },
-  { value: "tug", label: "Tug" }, { value: "parallel-walker", label: "Parallel walks" },
-  { value: "ball-obsessed", label: "Loves a ball" }, { value: "non-player", label: "Prefers not to play" },
+  { value: "chase", label: "Chase" },
+  { value: "wrestle", label: "Wrestle" },
+  { value: "tug", label: "Tug" },
+  { value: "parallel-walker", label: "Parallel walks" },
+  { value: "ball-obsessed", label: "Loves a ball" },
+  { value: "non-player", label: "Prefers not to play" },
 ] as const;
 const triggerOptions = [
-  { value: "bikes", label: "Bikes" }, { value: "skateboards", label: "Skateboards" },
-  { value: "small-dogs", label: "Small dogs" }, { value: "intact-males", label: "Intact males" },
-  { value: "resource-guarding-toys", label: "Toys" }, { value: "resource-guarding-food", label: "Food" },
-  { value: "resource-guarding-water", label: "Water" }, { value: "prey-drive", label: "Prey drive" },
+  { value: "bikes", label: "Bikes" },
+  { value: "skateboards", label: "Skateboards" },
+  { value: "small-dogs", label: "Small dogs" },
+  { value: "intact-males", label: "Intact males" },
+  { value: "resource-guarding-toys", label: "Toys" },
+  { value: "resource-guarding-food", label: "Food" },
+  { value: "resource-guarding-water", label: "Water" },
+  { value: "prey-drive", label: "Prey drive" },
 ] as const;
 const protocolOptions = [
   { value: "yellow-ribbon", label: "Needs extra space" },
@@ -62,10 +77,14 @@ const protocolOptions = [
   { value: "on-lead-only", label: "On lead only" },
 ] as const;
 const vaccinationOptions = [
-  { value: "unknown", label: "Not sure" }, { value: "c3", label: "C3" }, { value: "c5", label: "C5" },
+  { value: "unknown", label: "Not sure" },
+  { value: "c3", label: "C3 recorded (core vaccines)" },
+  { value: "c5", label: "C5 recorded (core and respiratory vaccines)" },
 ] as const;
 const preventionOptions = [
-  { value: "current", label: "Current" }, { value: "not-current", label: "Not current" }, { value: "unknown", label: "Not sure" },
+  { value: "current", label: "Current" },
+  { value: "not-current", label: "Not current" },
+  { value: "unknown", label: "Not sure" },
 ] as const;
 
 function messageFor(error: unknown): string {
@@ -76,7 +95,13 @@ function messageFor(error: unknown): string {
   return messageForApiError(error);
 }
 
-function DogIdentityScreen({ accessToken, onCreated }: { accessToken: string; onCreated: (dog: DogSummary) => void }) {
+function DogIdentityScreen({
+  accessToken,
+  onCreated,
+}: {
+  accessToken: string;
+  onCreated: (dog: DogSummary) => void;
+}) {
   const [requestKey] = useState(() => randomUUID());
   const [name, setName] = useState("");
   const [breeds, setBreeds] = useState("");
@@ -90,14 +115,21 @@ function DogIdentityScreen({ accessToken, onCreated }: { accessToken: string; on
   async function submit() {
     const parsed = dogInputSchema.safeParse({
       name,
-      breedLabels: breeds.split(",").map((breed) => breed.trim()).filter(Boolean),
+      breedLabels: breeds
+        .split(",")
+        .map((breed) => breed.trim())
+        .filter(Boolean),
       sex,
       desexed: desexed === "yes",
       dateOfBirth: dateOfBirth.trim() || null,
       councilRegistrationConfirmed: registered === "yes",
     });
     if (!sex || !desexed || !registered || !parsed.success) {
-      setError(parsed.success ? "Choose an option for each dog detail." : parsed.error.issues[0]?.message ?? "Check your dog's details.");
+      setError(
+        parsed.success
+          ? "Choose an option for each dog detail."
+          : (parsed.error.issues[0]?.message ?? "Check your dog's details."),
+      );
       return;
     }
     setLoading(true);
@@ -113,20 +145,74 @@ function DogIdentityScreen({ accessToken, onCreated }: { accessToken: string; on
 
   return (
     <Screen>
-      <SetupProgress step={2} /><ScreenHeading>Now, who are we walking with?</ScreenHeading><Text style={styles.body}>Start with the facts. Three short temperament steps come next, with no “good dog” or “bad dog” labels.</Text>
-      <Field label="Dog's name" maxLength={80} onChangeText={setName} placeholder="Banjo" value={name} />
-      <Field label="Breed or breed mix" maxLength={323} onChangeText={setBreeds} placeholder="Greyhound, mixed breed" value={breeds} />
-      <Field autoCapitalize="none" label="Date of birth (optional)" onChangeText={setDateOfBirth} placeholder="YYYY-MM-DD" value={dateOfBirth} />
-      <ChoiceGroup label="Sex" onChange={(value) => setSex(value[0] ?? null)} options={sexOptions} selected={sex ? [sex] : []} />
-      <ChoiceGroup label="Desexed" onChange={(value) => setDesexed(value[0] ?? null)} options={yesNoOptions} selected={desexed ? [desexed] : []} />
-      <ChoiceGroup label="Council registration confirmed" onChange={(value) => setRegistered(value[0] ?? null)} options={yesNoOptions} selected={registered ? [registered] : []} />
+      <SetupProgress step={2} />
+      <ScreenHeading>Now, who are we walking with?</ScreenHeading>
+      <Text style={styles.body}>
+        Start with the facts. Next, three short steps cover how your dog walks,
+        plays and feels around others. There are no “good dog” or “bad dog”
+        labels.
+      </Text>
+      <Field
+        label="Dog's name"
+        maxLength={80}
+        onChangeText={setName}
+        placeholder="Banjo"
+        value={name}
+      />
+      <Field
+        label="Breed or breed mix"
+        maxLength={323}
+        onChangeText={setBreeds}
+        placeholder="Greyhound, mixed breed"
+        value={breeds}
+      />
+      <Field
+        autoCapitalize="none"
+        label="Date of birth (optional)"
+        onChangeText={setDateOfBirth}
+        placeholder="YYYY-MM-DD"
+        value={dateOfBirth}
+      />
+      <ChoiceGroup
+        label="Sex"
+        onChange={(value) => setSex(value[0] ?? null)}
+        options={sexOptions}
+        selected={sex ? [sex] : []}
+      />
+      <ChoiceGroup
+        label="Desexed"
+        onChange={(value) => setDesexed(value[0] ?? null)}
+        options={yesNoOptions}
+        selected={desexed ? [desexed] : []}
+      />
+      <ChoiceGroup
+        label="Council registration confirmed"
+        onChange={(value) => setRegistered(value[0] ?? null)}
+        options={yesNoOptions}
+        selected={registered ? [registered] : []}
+      />
       {error ? <Notice kind="error" text={error} /> : null}
-      <PrimaryButton label="Save dog details" loading={loading} onPress={() => void submit()} />
+      <PrimaryButton
+        label="Save dog details"
+        loading={loading}
+        loadingLabel="Saving dog details"
+        onPress={() => void submit()}
+      />
     </Screen>
   );
 }
 
-function TemperamentWizard({ accessToken, dog, onDeferred, onSaved }: { accessToken: string; dog: DogSummary; onDeferred: () => void; onSaved: () => void }) {
+function TemperamentWizard({
+  accessToken,
+  dog,
+  onDeferred,
+  onSaved,
+}: {
+  accessToken: string;
+  dog: DogSummary;
+  onDeferred: () => void;
+  onSaved: () => void;
+}) {
   const [requestKey] = useState(() => randomUUID());
   const [step, setStep] = useState(1);
   const [weightClass, setWeightClass] = useState<WeightClass | null>(null);
@@ -137,9 +223,12 @@ function TemperamentWizard({ accessToken, dog, onDeferred, onSaved }: { accessTo
   const [playStyles, setPlayStyles] = useState<PlayStyle[]>([]);
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [protocols, setProtocols] = useState<Protocol[]>([]);
-  const [vaccinationTier, setVaccinationTier] = useState<VaccinationTier>("unknown");
+  const [vaccinationTier, setVaccinationTier] =
+    useState<VaccinationTier>("unknown");
   const [vaccinationDate, setVaccinationDate] = useState("");
-  const [prevention, setPrevention] = useState<"current" | "not-current" | "unknown">("unknown");
+  const [prevention, setPrevention] = useState<
+    "current" | "not-current" | "unknown"
+  >("unknown");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -178,17 +267,26 @@ function TemperamentWizard({ accessToken, dog, onDeferred, onSaved }: { accessTo
       protocols,
       vaccinationTier,
       vaccinationDate: vaccinationDate.trim() || null,
-      parasitePreventionCurrent: prevention === "unknown" ? null : prevention === "current",
+      parasitePreventionCurrent:
+        prevention === "unknown" ? null : prevention === "current",
     };
     const parsed = temperamentProfileInputSchema.safeParse(candidate);
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the temperament details.");
+      setError(
+        parsed.error.issues[0]?.message ??
+          "Check the walking and social details, then try again.",
+      );
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      await saveTemperamentProfile(accessToken, dog.id, parsed.data, requestKey);
+      await saveTemperamentProfile(
+        accessToken,
+        dog.id,
+        parsed.data,
+        requestKey,
+      );
       onSaved();
     } catch (caught) {
       setError(messageFor(caught));
@@ -199,52 +297,402 @@ function TemperamentWizard({ accessToken, dog, onDeferred, onSaved }: { accessTo
 
   const footer = (
     <>
-      {step < 3 ? <PrimaryButton label="Continue" onPress={next} /> : <PrimaryButton label="Save temperament profile" loading={loading} onPress={() => void submit()} />}
-      {step > 1 ? <Pressable accessibilityRole="button" onPress={() => { setError(null); setStep((current) => current - 1); }} style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}><Text style={styles.secondaryButtonText}>Back</Text></Pressable> : null}
-      {step === 1 ? <Pressable accessibilityRole="button" onPress={onDeferred} style={({ pressed }) => [styles.textButton, styles.deferButton, pressed && styles.buttonPressed]}><Text style={styles.textButtonLabel}>Finish later</Text></Pressable> : null}
+      {step < 3 ? (
+        <PrimaryButton label="Continue" onPress={next} />
+      ) : (
+        <PrimaryButton
+          label="Save walking profile"
+          loading={loading}
+          loadingLabel="Saving walking profile"
+          onPress={() => void submit()}
+        />
+      )}
+      {step > 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setError(null);
+            setStep((current) => current - 1);
+          }}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={styles.secondaryButtonText}>Back</Text>
+        </Pressable>
+      ) : null}
+      {step === 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onDeferred}
+          style={({ pressed }) => [
+            styles.textButton,
+            styles.deferButton,
+            pressed && styles.buttonPressed,
+          ]}
+        >
+          <Text style={styles.textButtonLabel}>Finish later</Text>
+        </Pressable>
+      ) : null}
     </>
   );
 
   return (
     <Screen footer={footer}>
-      <FadeThrough motionKey={step}><SetupProgress step={step + 2} /><ScreenHeading focusKey={step}>{step === 1 ? `How does ${dog.name} move through the world?` : step === 2 ? `What helps ${dog.name} feel comfortable?` : "A quick health check."}</ScreenHeading>{step === 1 ? <><Text style={styles.body}>Use your everyday experience. These answers guide introductions; they never diagnose your dog.</Text><ChoiceGroup label="Size" onChange={(value) => setWeightClass(value[0] ?? null)} options={weightOptions} selected={weightClass ? [weightClass] : []} /><ScaleControl highLabel="Very social" label="Comfort around dogs" lowLabel="Needs distance" onChange={setDogSociability} value={dogSociability} /><ScaleControl highLabel="Very social" label="Comfort around people" lowLabel="Slow to warm" onChange={setPeopleSociability} value={peopleSociability} /><ScaleControl highLabel="High energy" label="Energy" lowLabel="Easy going" onChange={setEnergy} value={energy} /><Field keyboardType="number-pad" label="Comfortable walk duration (minutes)" onChangeText={setStaminaMinutes} value={staminaMinutes} /></> : null}{step === 2 ? <><Text style={styles.body}>Select everything that applies. Sharing useful context is a strength, not a warning label.</Text><ChoiceGroup label="Play and walking style" multiple onChange={setPlayStyles} options={playOptions} selected={playStyles} /><ChoiceGroup label="Things that may need management" multiple onChange={setTriggers} options={triggerOptions} selected={triggers} /><ChoiceGroup label="Helpful protocols" multiple onChange={setProtocols} options={protocolOptions} selected={protocols} /></> : null}{step === 3 ? <><Text style={styles.body}>Self-declared for now. Verification can be added later without making safety a paid feature.</Text><ChoiceGroup label="Vaccination tier" onChange={(value) => setVaccinationTier(value[0] ?? "unknown")} options={vaccinationOptions} selected={[vaccinationTier]} />{vaccinationTier !== "unknown" ? <Field autoCapitalize="none" label="Vaccination date" onChangeText={setVaccinationDate} placeholder="YYYY-MM-DD" value={vaccinationDate} /> : null}<ChoiceGroup label="Parasite prevention" onChange={(value) => setPrevention(value[0] ?? "unknown")} options={preventionOptions} selected={[prevention]} /></> : null}{error ? <Notice kind="error" text={error} /> : null}</FadeThrough>
+      <FadeThrough motionKey={step}>
+        <SetupProgress step={step + 2} />
+        <ScreenHeading focusKey={step}>
+          {step === 1
+            ? `How comfortable is ${dog.name} around others?`
+            : step === 2
+              ? `What helps ${dog.name} feel settled?`
+              : "Add health details for group walks."}
+        </ScreenHeading>
+        {step === 1 ? (
+          <>
+            <Text style={styles.body}>
+              Answer from everyday experience. These details help plan
+              introductions; they do not diagnose or judge your dog.
+            </Text>
+            <ChoiceGroup
+              label="Size"
+              onChange={(value) => setWeightClass(value[0] ?? null)}
+              options={weightOptions}
+              selected={weightClass ? [weightClass] : []}
+            />
+            <ScaleControl
+              highLabel="Very social"
+              label="Comfort around dogs"
+              lowLabel="Needs distance"
+              onChange={setDogSociability}
+              value={dogSociability}
+            />
+            <ScaleControl
+              highLabel="Very social"
+              label="Comfort around people"
+              lowLabel="Slow to warm"
+              onChange={setPeopleSociability}
+              value={peopleSociability}
+            />
+            <ScaleControl
+              highLabel="High energy"
+              label="Energy"
+              lowLabel="Easy going"
+              onChange={setEnergy}
+              value={energy}
+            />
+            <Field
+              keyboardType="number-pad"
+              label="Comfortable walk duration (minutes)"
+              onChangeText={setStaminaMinutes}
+              value={staminaMinutes}
+            />
+          </>
+        ) : null}
+        {step === 2 ? (
+          <>
+            <Text style={styles.body}>
+              Select everything that applies. Honest context helps other owners
+              plan a calmer first meeting.
+            </Text>
+            <ChoiceGroup
+              label="Play and walking style"
+              multiple
+              onChange={setPlayStyles}
+              options={playOptions}
+              selected={playStyles}
+            />
+            <ChoiceGroup
+              label="Situations to plan for"
+              multiple
+              onChange={setTriggers}
+              options={triggerOptions}
+              selected={triggers}
+            />
+            <ChoiceGroup
+              label="Support that helps"
+              multiple
+              onChange={setProtocols}
+              options={protocolOptions}
+              selected={protocols}
+            />
+          </>
+        ) : null}
+        {step === 3 ? (
+          <>
+            <Text style={styles.body}>
+              Use the latest details you have. These records are owner-provided
+              and are not yet verified by Walkies.
+            </Text>
+            <ChoiceGroup
+              label="Vaccination record"
+              onChange={(value) => setVaccinationTier(value[0] ?? "unknown")}
+              options={vaccinationOptions}
+              selected={[vaccinationTier]}
+            />
+            {vaccinationTier !== "unknown" ? (
+              <Field
+                autoCapitalize="none"
+                label="Date recorded on vaccination certificate"
+                onChangeText={setVaccinationDate}
+                placeholder="YYYY-MM-DD"
+                value={vaccinationDate}
+              />
+            ) : null}
+            <ChoiceGroup
+              label="Flea, tick and worm prevention"
+              onChange={(value) => setPrevention(value[0] ?? "unknown")}
+              options={preventionOptions}
+              selected={[prevention]}
+            />
+          </>
+        ) : null}
+        {error ? <Notice kind="error" text={error} /> : null}
+      </FadeThrough>
     </Screen>
   );
 }
 
-function HouseholdSummary({ ownerName, dogs, onAdd, onFinish, onOpenPacks }: { ownerName: string; dogs: DogSummary[]; onAdd: () => void; onFinish: (dog: DogSummary) => void; onOpenPacks: () => void }) {
-  const ready = dogs.length > 0 && dogs.every((dog) => dog.currentTemperamentRevision);
-  const header = <><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.readyIcon}><Check color={colors.paper} size={34} strokeWidth={2.6} /></View><Text style={styles.eyebrow}>{ready ? "HOUSEHOLD READY" : "PROFILE SAVED"}</Text><ScreenHeading>{ready ? `Nice work, ${ownerName}.` : `Good start, ${ownerName}.`}</ScreenHeading><Text style={styles.body}>{ready ? "Your completed profiles can now support Pack screening and future compatibility guidance. They stay private until you choose to share them." : "Your dog’s facts are saved. Finish their temperament profile when you’re ready to improve Pack screening and future matches."}</Text></>;
-  const footer = <><Pressable accessibilityRole="button" onPress={onAdd} style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}><Plus color={colors.forest} size={19} /><Text style={styles.secondaryButtonText}>Add another dog</Text></Pressable><PrimaryButton label="Explore local Packs" onPress={onOpenPacks} /><Text style={styles.disclaimer}>Compatibility is guidance, not a guarantee of behaviour or safety. Owners and organisers remain responsible for every physical introduction.</Text><Pressable accessibilityRole="button" onPress={() => void supabase.auth.signOut()} style={({ pressed }) => [styles.textButton, pressed && styles.buttonPressed]}><LogOut color={colors.forest} size={17} /><Text style={styles.textButtonLabel}>Sign out</Text></Pressable></>;
-  return <CollectionScreen data={dogs} empty={<Text style={styles.body}>No dog profiles yet.</Text>} footer={footer} header={header} keyExtractor={(dog)=>dog.id} renderItem={({item:dog,index})=><View style={[styles.dogBand, index===dogs.length-1&&styles.dogBandLast]}><View style={styles.dogBandHeader}><View style={styles.flex}><Text style={styles.dogName}>{dog.name}</Text><Text style={styles.dogMeta}>{dog.breedLabels.join(" + ")} · {dog.desexed?"Desexed":"Not desexed"}</Text></View><Text style={styles.statusText}>{dog.currentTemperamentRevision?`REV ${dog.currentTemperamentRevision}`:"INCOMPLETE"}</Text></View>{!dog.currentTemperamentRevision?<Pressable accessibilityRole="button" onPress={()=>onFinish(dog)} style={({ pressed }) => [styles.textButton, pressed && styles.buttonPressed]}><Text style={styles.textButtonLabel}>Finish temperament profile</Text></Pressable>:null}</View>}/>;
+function HouseholdSummary({
+  ownerName,
+  dogs,
+  onAdd,
+  onFinish,
+  onOpenPacks,
+}: {
+  ownerName: string;
+  dogs: DogSummary[];
+  onAdd: () => void;
+  onFinish: (dog: DogSummary) => void;
+  onOpenPacks: () => void;
+}) {
+  const ready =
+    dogs.length > 0 && dogs.every((dog) => dog.currentTemperamentRevision);
+  const header = (
+    <>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.readyIcon}
+      >
+        <Check color={colors.paper} size={34} strokeWidth={2.6} />
+      </View>
+      <Text style={styles.eyebrow}>
+        {ready ? "READY TO EXPLORE PACKS" : "DOG DETAILS SAVED"}
+      </Text>
+      <ScreenHeading>
+        {ready ? `Nice work, ${ownerName}.` : `Good start, ${ownerName}.`}
+      </ScreenHeading>
+      <Text style={styles.body}>
+        {ready
+          ? "Your completed dog profiles can help Pack organisers plan introductions and will support future compatibility guidance. They stay private until you choose to share them."
+          : "Your dog’s basic details are saved. Add their walking and social details when you are ready to help organisers plan introductions."}
+      </Text>
+    </>
+  );
+  const footer = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onAdd}
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Plus color={colors.forest} size={19} />
+        <Text style={styles.secondaryButtonText}>Add another dog</Text>
+      </Pressable>
+      <PrimaryButton label="Explore local Packs" onPress={onOpenPacks} />
+      <Text style={styles.disclaimer}>
+        Compatibility is guidance, not a guarantee of behaviour or safety.
+        Owners and organisers remain responsible for every physical
+        introduction.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void supabase.auth.signOut()}
+        style={({ pressed }) => [
+          styles.textButton,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <LogOut color={colors.forest} size={17} />
+        <Text style={styles.textButtonLabel}>Sign out</Text>
+      </Pressable>
+    </>
+  );
+  return (
+    <CollectionScreen
+      data={dogs}
+      empty={
+        <Text style={styles.body}>
+          Add a dog to start building their walking profile.
+        </Text>
+      }
+      footer={footer}
+      header={header}
+      keyExtractor={(dog) => dog.id}
+      renderItem={({ item: dog, index }) => (
+        <View
+          style={[
+            styles.dogBand,
+            index === dogs.length - 1 && styles.dogBandLast,
+          ]}
+        >
+          <View style={styles.dogBandHeader}>
+            <View style={styles.flex}>
+              <Text style={styles.dogName}>{dog.name}</Text>
+              <Text style={styles.dogMeta}>
+                {dog.breedLabels.join(" + ")} ·{" "}
+                {dog.desexed ? "Desexed" : "Not desexed"}
+              </Text>
+            </View>
+            <Text style={styles.statusText}>
+              {dog.currentTemperamentRevision
+                ? "PROFILE READY"
+                : "DETAILS NEEDED"}
+            </Text>
+          </View>
+          {!dog.currentTemperamentRevision ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onFinish(dog)}
+              style={({ pressed }) => [
+                styles.textButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={styles.textButtonLabel}>
+                Add walking and social details
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
+    />
+  );
 }
 
-export function DogExperience({ accessToken, ownerName, onReady, onOpenPacks }: { accessToken: string; ownerName: string; onReady?: (dogs: DogSummary[]) => void; onOpenPacks: () => void }) {
+export function DogExperience({
+  accessToken,
+  ownerName,
+  onReady,
+  onOpenPacks,
+}: {
+  accessToken: string;
+  ownerName: string;
+  onReady?: (dogs: DogSummary[]) => void;
+  onOpenPacks: () => void;
+}) {
   const [dogs, setDogs] = useState<DogSummary[]>([]);
   const [selectedDog, setSelectedDog] = useState<DogSummary | null>(null);
-  const [mode, setMode] = useState<"identity" | "temperament" | "summary">("summary");
+  const [mode, setMode] = useState<"identity" | "temperament" | "summary">(
+    "summary",
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useSystemBack(mode === "identity" && dogs.length > 0, () => setMode("summary"));
+  useSystemBack(mode === "identity" && dogs.length > 0, () =>
+    setMode("summary"),
+  );
 
   useEffect(() => {
     let active = true;
-    void listDogs(accessToken).then((loaded) => {
-      if (!active) return;
-      setDogs(loaded);
-      onReady?.(loaded);
-      const incomplete = loaded.find((dog) => !dog.currentTemperamentRevision);
-      if (incomplete) { setSelectedDog(incomplete); setMode("temperament"); }
-      else if (loaded.length === 0) setMode("identity");
-    }).catch((caught: unknown) => { if (active) setError(messageFor(caught)); }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    void listDogs(accessToken)
+      .then((loaded) => {
+        if (!active) return;
+        setDogs(loaded);
+        onReady?.(loaded);
+        const incomplete = loaded.find(
+          (dog) => !dog.currentTemperamentRevision,
+        );
+        if (incomplete) {
+          setSelectedDog(incomplete);
+          setMode("temperament");
+        } else if (loaded.length === 0) setMode("identity");
+      })
+      .catch((caught: unknown) => {
+        if (active) setError(messageFor(caught));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [accessToken, loadAttempt, onReady]);
 
-  if (loading) return <LoadingScreen />;
-  if (error) return <Screen><ScreenHeading>We could not load your dogs.</ScreenHeading><Notice kind="error" text={error} /><PrimaryButton label="Try again" onPress={() => { setLoading(true); setLoadAttempt((attempt) => attempt + 1); }} /></Screen>;
-  if (mode === "identity") return <DogIdentityScreen accessToken={accessToken} onCreated={(dog) => { setDogs((current) => { const updated=[...current,dog]; onReady?.(updated); return updated; }); setSelectedDog(dog); setMode("temperament"); }} />;
-  if (mode === "temperament" && selectedDog) return <TemperamentWizard accessToken={accessToken} dog={selectedDog} onDeferred={() => { setSelectedDog(null); setMode("summary"); }} onSaved={() => { setDogs((current) => { const updated=current.map((dog) => dog.id === selectedDog.id ? { ...dog, currentTemperamentRevision: (dog.currentTemperamentRevision ?? 0) + 1 } : dog); onReady?.(updated); return updated; }); setSelectedDog(null); setMode("summary"); }} />;
-  return <HouseholdSummary dogs={dogs} onAdd={() => setMode("identity")} onFinish={(dog) => { setSelectedDog(dog); setMode("temperament"); }} onOpenPacks={onOpenPacks} ownerName={ownerName} />;
+  if (loading) return <LoadingScreen label="Loading your dogs" />;
+  if (error)
+    return (
+      <Screen>
+        <ScreenHeading>Your dogs did not load.</ScreenHeading>
+        <Notice kind="error" text={error} />
+        <PrimaryButton
+          label="Try loading again"
+          onPress={() => {
+            setLoading(true);
+            setLoadAttempt((attempt) => attempt + 1);
+          }}
+        />
+      </Screen>
+    );
+  if (mode === "identity")
+    return (
+      <DogIdentityScreen
+        accessToken={accessToken}
+        onCreated={(dog) => {
+          setDogs((current) => {
+            const updated = [...current, dog];
+            onReady?.(updated);
+            return updated;
+          });
+          setSelectedDog(dog);
+          setMode("temperament");
+        }}
+      />
+    );
+  if (mode === "temperament" && selectedDog)
+    return (
+      <TemperamentWizard
+        accessToken={accessToken}
+        dog={selectedDog}
+        onDeferred={() => {
+          setSelectedDog(null);
+          setMode("summary");
+        }}
+        onSaved={() => {
+          setDogs((current) => {
+            const updated = current.map((dog) =>
+              dog.id === selectedDog.id
+                ? {
+                    ...dog,
+                    currentTemperamentRevision:
+                      (dog.currentTemperamentRevision ?? 0) + 1,
+                  }
+                : dog,
+            );
+            onReady?.(updated);
+            return updated;
+          });
+          setSelectedDog(null);
+          setMode("summary");
+        }}
+      />
+    );
+  return (
+    <HouseholdSummary
+      dogs={dogs}
+      onAdd={() => setMode("identity")}
+      onFinish={(dog) => {
+        setSelectedDog(dog);
+        setMode("temperament");
+      }}
+      onOpenPacks={onOpenPacks}
+      ownerName={ownerName}
+    />
+  );
 }

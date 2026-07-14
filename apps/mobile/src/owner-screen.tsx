@@ -31,14 +31,14 @@ function OwnerOnboarding({ accessToken, onSaved }: { accessToken: string; onSave
   async function submit() {
     const parsed = ownerProfileInputSchema.safeParse({ firstName, suburbCode, birthMonth: Number(birthMonth), birthYear: Number(birthYear) });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check your profile details.");
+      setError(parsed.error.issues[0]?.message ?? "Check your name, suburb and birth date, then try again.");
       return;
     }
     setLoading(true);
     setError(null);
     try {
       const owner = await saveOwnerProfile(accessToken, parsed.data);
-      if (!owner) throw new Error("Walkies could not load your saved profile");
+      if (!owner) throw new Error("Your profile may have been saved, but Walkies could not load it. Return to sign in before trying again.");
       onSaved(owner);
     } catch (caught) {
       setError(messageForApiError(caught));
@@ -49,13 +49,13 @@ function OwnerOnboarding({ accessToken, onSaved }: { accessToken: string; onSave
 
   return (
     <Screen>
-      <SetupProgress step={1} /><ScreenHeading>First, the person holding the lead.</ScreenHeading><Text style={styles.body}>We only show your first name and suburb. Your precise home location is never public.</Text>
+      <SetupProgress step={1} /><ScreenHeading>First, tell us about you.</ScreenHeading><Text style={styles.body}>Other owners only see your first name and suburb. Your precise home location and birth date stay private.</Text>
       <Field label="First name" maxLength={80} onChangeText={setFirstName} placeholder="Darryn" value={firstName} />
       <Field autoCapitalize="words" label="Suburb or postcode" maxLength={24} onChangeText={setSuburbCode} placeholder="Newtown or 2042" value={suburbCode} />
       <View style={[styles.row, (fontScale >= 1.5 || width < 360) && styles.rowStacked]}><View style={styles.rowItem}><Field keyboardType="number-pad" label="Birth month" maxLength={2} onChangeText={setBirthMonth} placeholder="MM" value={birthMonth} /></View><View style={styles.rowItem}><Field keyboardType="number-pad" label="Birth year" maxLength={4} onChangeText={setBirthYear} placeholder="YYYY" value={birthYear} /></View></View>
-      <Text style={styles.helper}>Walkies is for people aged 17 and over.</Text>
+      <Text style={styles.helper}>We use your birth month and year only to confirm you are 17 or older.</Text>
       {error ? <Notice kind="error" text={error} /> : null}
-      <PrimaryButton label="Save and continue" loading={loading} onPress={() => void submit()} />
+      <PrimaryButton label="Save and continue" loading={loading} loadingLabel="Saving your profile" onPress={() => void submit()} />
     </Screen>
   );
 }
@@ -75,8 +75,8 @@ export function SignedInApp({ accessToken }: { accessToken: string }) {
     return () => { active = false; };
   }, [accessToken, loadAttempt]);
 
-  if (loading) return <LoadingScreen />;
-  if (error) return <Screen><ScreenHeading>We could not load your profile.</ScreenHeading><Notice kind="error" text={error} /><PrimaryButton label="Try again" onPress={() => setLoadAttempt((attempt) => attempt + 1)} /><Pressable accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]} onPress={() => void supabase.auth.signOut()}><Text style={styles.secondaryButtonText}>Return to sign in</Text></Pressable></Screen>;
+  if (loading) return <LoadingScreen label="Loading your profile" />;
+  if (error) return <Screen><ScreenHeading>Your profile did not load.</ScreenHeading><Notice kind="error" text={error} /><PrimaryButton label="Try loading again" onPress={() => setLoadAttempt((attempt) => attempt + 1)} /><Pressable accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]} onPress={() => void supabase.auth.signOut()}><Text style={styles.secondaryButtonText}>Return to sign in</Text></Pressable></Screen>;
   if (!owner) return <OwnerOnboarding accessToken={accessToken} onSaved={setOwner} />;
   return (
     <SignedInStack.Navigator screenOptions={{ animation: "default", animationMatchesGesture: true, headerShown: false }}>

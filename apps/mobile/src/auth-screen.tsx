@@ -9,6 +9,16 @@ import { colors, styles } from "./theme";
 
 type AuthMode = "sign-in" | "sign-up";
 
+function messageForAuthError(message: string, mode: AuthMode): string {
+  const normalized = message.toLowerCase();
+  if (normalized.includes("invalid login credentials")) return "That email and password do not match. Check both and try again.";
+  if (normalized.includes("email not confirmed")) return "Confirm your email before signing in. Open the confirmation email from Walkies, then return here.";
+  if (normalized.includes("user already registered")) return "An account already uses this email. Choose Sign in instead.";
+  if (normalized.includes("password")) return mode === "sign-up" ? "Choose a password with at least 8 characters." : "Check your password and try again.";
+  if (normalized.includes("email")) return "Check that your email address is complete, then try again.";
+  return mode === "sign-up" ? "Walkies could not create your account. Check your details and try again." : "Walkies could not sign you in. Check your details and try again.";
+}
+
 export function AuthScreen() {
   const authRedirectUrl = publicConfig.authRedirectUrl ?? Linking.createURL("auth/callback");
   const [mode, setMode] = useState<AuthMode>("sign-up");
@@ -19,8 +29,12 @@ export function AuthScreen() {
   const [loading, setLoading] = useState(false);
 
   async function submit() {
-    if (!email.includes("@") || password.length < 8) {
-      setError("Enter a valid email and a password of at least 8 characters.");
+    if (!email.trim().includes("@")) {
+      setError("Enter a complete email address, such as name@example.com.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Enter a password with at least 8 characters.");
       return;
     }
     setLoading(true);
@@ -35,13 +49,13 @@ export function AuthScreen() {
           })
         : await supabase.auth.signInWithPassword(credentials);
       if (result.error) {
-        setError(result.error.message);
+        setError(messageForAuthError(result.error.message, mode));
       } else if (mode === "sign-up" && !result.data.session) {
-        setMessage("Check your email to confirm your account. The confirmation link will return you to Walkies.");
+        setMessage("We sent a confirmation link to your email. Open it to confirm your account, then return here and sign in.");
         setMode("sign-in");
       }
     } catch {
-      setError("Walkies could not reach the sign-in service. Try again shortly.");
+      setError("Walkies could not connect. Check that you are online, then try again.");
     } finally {
       setLoading(false);
     }
@@ -58,7 +72,7 @@ export function AuthScreen() {
       <Field autoCapitalize="none" autoComplete={mode === "sign-up" ? "new-password" : "current-password"} label="Password" onChangeText={setPassword} placeholder="At least 8 characters" secureTextEntry value={password} />
       {message ? <Notice kind="success" text={message} /> : null}
       {error ? <Notice kind="error" text={error} /> : null}
-      <PrimaryButton label={mode === "sign-up" ? "Create account" : "Sign in"} loading={loading} onPress={() => void submit()} />
+      <PrimaryButton label={mode === "sign-up" ? "Create account" : "Sign in"} loading={loading} loadingLabel={mode === "sign-up" ? "Creating account" : "Signing in"} onPress={() => void submit()} />
       <View style={styles.trustLine}><ShieldCheck accessibilityElementsHidden color={colors.leaf} importantForAccessibility="no-hide-descendants" size={18} /><Text style={styles.trustText}>Your dog profile is private until you choose to share it.</Text></View>
     </Screen>
   );

@@ -30,20 +30,20 @@ const requestTimeoutMs = 15_000;
 export function messageForApiError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return "Your session expired. Sign in again to continue.";
-    if (error.status === 403) return "You do not have permission to do that.";
-    if (error.status === 404) return "That item is no longer available. Refresh and try again.";
-    if (error.status === 409) return "This changed while you were working. Refresh and try again.";
-    if (error.status === 429) return "Too many requests. Wait a moment, then try again.";
-    if (error.status >= 500) return "Walkies is having trouble right now. Try again shortly.";
+    if (error.status === 403) return "You do not have access to this. Return to the previous screen or ask a Pack organiser for help.";
+    if (error.status === 404) return "We could not find this anymore. Return to the list and choose another option.";
+    if (error.status === 409) return "Someone changed this while you were working. Reload the latest details, then try again.";
+    if (error.status === 429) return "You have made several requests in a short time. Wait a minute, then try again.";
+    if (error.status >= 500) return "Walkies could not save this right now. Your entries are still on this screen, so try again shortly.";
     return error.message;
   }
   if (error instanceof Error && error.name === "AbortError") {
-    return "The request took too long. Check your connection and try again.";
+    return "Walkies took too long to respond. Check your connection, then try again.";
   }
   if (error instanceof TypeError) {
-    return "Walkies could not connect. Check your internet connection and try again.";
+    return "Walkies could not connect. Check that you are online, then try again.";
   }
-  return error instanceof Error ? error.message : "Walkies could not complete that request. Try again.";
+  return error instanceof Error ? error.message : "Walkies could not finish that action. Try again.";
 }
 
 async function apiRequest<T>(
@@ -74,7 +74,7 @@ async function apiRequest<T>(
   }
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new ApiError(body?.message ?? "Walkies could not complete that request", response.status);
+    throw new ApiError(body?.message ?? "Walkies could not finish that action", response.status);
   }
   return (await response.json()) as T;
 }
@@ -107,7 +107,7 @@ export async function createDog(
     headers: { "x-idempotency-key": idempotencyKey },
     body: JSON.stringify(dog),
   });
-  if (!created) throw new Error("Walkies did not return the created dog");
+  if (!created) throw new Error("Your dog may have been saved, but Walkies could not load the result. Return to your dogs and check before trying again.");
   return created;
 }
 
@@ -138,7 +138,7 @@ export async function saveTemperamentProfile(
       body: JSON.stringify(profile),
     },
   );
-  if (!saved) throw new Error("Walkies did not return the saved temperament profile");
+  if (!saved) throw new Error("The walking profile may have been saved, but Walkies could not load it. Return to your dogs and check before trying again.");
   return saved;
 }
 
@@ -156,7 +156,7 @@ export async function createPack(
     headers: { "x-idempotency-key": idempotencyKey },
     body: JSON.stringify(pack),
   });
-  if (!created) throw new Error("Walkies did not return the created Pack");
+  if (!created) throw new Error("The Pack may have been created, but Walkies could not load it. Return to the Pack list and check before trying again.");
   return created;
 }
 
@@ -175,7 +175,7 @@ export async function joinPack(
       body: JSON.stringify(input),
     },
   );
-  if (!membership) throw new Error("Walkies did not return the Pack membership");
+  if (!membership) throw new Error("Your request may have been sent, but Walkies could not load its status. Return to the Pack list and check before trying again.");
   return membership;
 }
 
@@ -200,7 +200,7 @@ export async function createPackInvitation(
     accessToken,
     { method: "POST", headers: { "x-idempotency-key": idempotencyKey }, body: JSON.stringify(input) },
   );
-  if (!invitation) throw new Error("Walkies did not return the Pack invitation");
+  if (!invitation) throw new Error("The invitation may have been created, but Walkies could not load its code. Check the Pack before creating another one.");
   return invitation;
 }
 
@@ -209,7 +209,7 @@ export async function lookupPackInvitation(accessToken: string, code: string): P
     method: "POST",
     body: JSON.stringify({ code }),
   });
-  if (!pack) throw new Error("Walkies did not return the invited Pack");
+  if (!pack) throw new Error("Walkies could not open a Pack with that invitation code. Check the code and try again.");
   return pack;
 }
 
@@ -224,6 +224,6 @@ export async function decidePackMembership(
     accessToken,
     { method: "PATCH", body: JSON.stringify(input) },
   );
-  if (!membership) throw new Error("Walkies did not return the updated membership");
+  if (!membership) throw new Error("The membership may have changed, but Walkies could not load the result. Reload the member list before trying again.");
   return membership;
 }

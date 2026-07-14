@@ -12,11 +12,11 @@ jest.mock("./config", () => ({
 describe("messageForApiError", () => {
   it.each([
     [401, "Your session expired. Sign in again to continue."],
-    [403, "You do not have permission to do that."],
-    [404, "That item is no longer available. Refresh and try again."],
-    [409, "This changed while you were working. Refresh and try again."],
-    [429, "Too many requests. Wait a moment, then try again."],
-    [503, "Walkies is having trouble right now. Try again shortly."],
+    [403, "You do not have access to this. Return to the previous screen or ask a Pack organiser for help."],
+    [404, "We could not find this anymore. Return to the list and choose another option."],
+    [409, "Someone changed this while you were working. Reload the latest details, then try again."],
+    [429, "You have made several requests in a short time. Wait a minute, then try again."],
+    [503, "Walkies could not save this right now. Your entries are still on this screen, so try again shortly."],
   ])("maps HTTP %i to recovery-oriented copy", (status, expected) => {
     expect(messageForApiError(new ApiError("Server detail", status))).toBe(expected);
   });
@@ -26,6 +26,6 @@ describe("messageForApiError", () => {
     timeout.name = "AbortError";
 
     expect(messageForApiError(timeout)).toContain("took too long");
-    expect(messageForApiError(new TypeError("Network request failed"))).toContain("internet connection");
+    expect(messageForApiError(new TypeError("Network request failed"))).toContain("online");
   });
 });

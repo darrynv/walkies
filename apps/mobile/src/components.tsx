@@ -174,10 +174,10 @@ export function SetupProgress({ step, total = 5 }: { step: number; total?: numbe
   );
 }
 
-export function PrimaryButton({ label, loading, onPress }: { label: string; loading?: boolean; onPress: () => void }) {
+export function PrimaryButton({ label, loading, loadingLabel = "Saving changes", onPress }: { label: string; loading?: boolean; loadingLabel?: string; onPress: () => void }) {
   return (
     <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed, loading && styles.buttonDisabled]}>
-      {loading ? <><ActivityIndicator color={colors.paper} /><Text style={styles.primaryButtonText}>Working</Text></> : <><Text style={styles.primaryButtonText}>{label}</Text><ArrowRight accessibilityElementsHidden color={colors.paper} importantForAccessibility="no-hide-descendants" size={19} strokeWidth={2.4} /></>}
+      {loading ? <><ActivityIndicator color={colors.paper} /><Text style={styles.primaryButtonText}>{loadingLabel}</Text></> : <><Text style={styles.primaryButtonText}>{label}</Text><ArrowRight accessibilityElementsHidden color={colors.paper} importantForAccessibility="no-hide-descendants" size={19} strokeWidth={2.4} /></>}
     </Pressable>
   );
 }
@@ -190,8 +190,8 @@ export function Notice({ kind, text }: { kind: "error" | "success"; text: string
   return <FadeThrough motionKey={`${kind}:${text}`} onMount><View accessibilityLiveRegion={kind === "error" ? "assertive" : "polite"} accessibilityRole={kind === "error" ? "alert" : undefined} style={[styles.notice, kind === "error" ? styles.errorNotice : styles.successNotice]}>{kind === "success" ? <Mail accessibilityElementsHidden color={colors.leaf} importantForAccessibility="no-hide-descendants" size={18} /> : null}<Text style={styles.noticeText}>{text}</Text></View></FadeThrough>;
 }
 
-export function LoadingScreen() {
-  return <SafeAreaView accessibilityLabel="Loading Walkies" accessibilityRole="progressbar" accessibilityState={{ busy: true }} style={styles.loadingScreen}><ActivityIndicator color={colors.leaf} size="large" /><Text style={styles.helper}>Loading Walkies</Text></SafeAreaView>;
+export function LoadingScreen({ label = "Loading your Walkies account" }: { label?: string }) {
+  return <SafeAreaView accessibilityLabel={label} accessibilityRole="progressbar" accessibilityState={{ busy: true }} style={styles.loadingScreen}><ActivityIndicator color={colors.leaf} size="large" /><Text style={styles.helper}>{label}</Text></SafeAreaView>;
 }
 
 export interface ChoiceOption<T extends string> {
