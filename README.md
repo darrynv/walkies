@@ -13,6 +13,7 @@ Walkies is a security-first community and structured-walk platform for dog owner
 - Append-only, versioned temperament profiles with transactional audit and outbox events
 - Expo mobile email authentication with encrypted session persistence and owner onboarding
 - Mobile dog identity, temperament, multi-dog household, and profile-summary workflows
+- Optional private owner portraits and ordered five-photo dog galleries with native editing
 - Database-backed idempotency for dog and temperament submissions
 - Pack discovery, creation, joining questions, organiser rosters, decisions, and expiring invitations
 - Hashed invitation bearer tokens, Pack organiser integrity, and self-archiving E2E fixtures
@@ -72,11 +73,16 @@ requests do not depend on browser CORS enforcement.
 - The NestJS BFF verifies access tokens against Supabase JWKS.
 - The BFF and workers connect through the Supabase pooler as `walkies_api` for transactional
 	domain writes.
-- The Supabase secret/service key is not required for the current API and should not be stored in
-	its environment.
+- The BFF alone receives `SUPABASE_SECRET_KEY` so it can create short-lived signed upload and read
+	URLs for the private `SUPABASE_MEDIA_BUCKET`. Keep this key in the deployment secret store and
+	never expose it through an `EXPO_PUBLIC_` variable.
+- Mobile uploads use one-time signed upload tokens. Photo reads use five-minute signed URLs issued
+	only after the BFF checks owner or Pack-context access. The bucket is not public and clients
+	cannot enumerate application media metadata.
 
-This keeps owner, audit, and outbox writes atomic while avoiding a broad service-role bypass of
-the BFF authorization boundary.
+Owner, media, audit, and outbox metadata remain behind the BFF. The broad Storage credential is
+isolated to a small transport service; subject ownership, manifest versions, and Pack visibility
+are still enforced by application queries before any signed capability is issued.
 
 ## Mobile development
 

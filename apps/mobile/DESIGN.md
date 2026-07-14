@@ -182,6 +182,12 @@ Controls are tactile and matter-of-fact: generous targets, modest curves, direct
 - **Border:** One-pixel neutral boundaries only.
 - **Internal Padding:** Sections use 18-24px vertical rhythm and 24px screen gutters.
 
+### Profile Media
+- **Owner portrait:** One optional square portrait shown in a stable 176px editing frame. Explain Pack-scoped visibility beside the picker.
+- **Dog gallery:** Up to five naturally framed photos in an ordered list. Position one is explicitly labelled Cover photo and can be changed with accessible move actions.
+- **Placeholders:** Use quiet initials or a camera symbol on a bounded tonal surface. Never use novelty dog illustrations as missing-profile pressure.
+- **Delivery:** Remote images use short-lived authorized URLs and cached native rendering. Names, profile status, and compatibility context remain visible when an image fails.
+
 ### Inputs / Fields
 - **Style:** Field Paper fill, one-pixel Boundary stroke, 7px corners, 15px horizontal inset, and a 52px minimum height.
 - **Focus:** Focus must strengthen the boundary or use the native focus indicator without shifting layout.

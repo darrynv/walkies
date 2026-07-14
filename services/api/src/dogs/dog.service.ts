@@ -71,6 +71,7 @@ export class DogService {
           council_registration_confirmed as "councilRegistrationConfirmed",
           discoverable,
           null::integer as "currentTemperamentRevision",
+          '[]'::jsonb as photos,
           create_request_fingerprint as "requestFingerprint"
         from walkies.dog
         where owner_id = ${owner.id}
@@ -114,7 +115,8 @@ export class DogService {
           date_of_birth::text as "dateOfBirth",
           council_registration_confirmed as "councilRegistrationConfirmed",
           discoverable,
-          null::integer as "currentTemperamentRevision"
+          null::integer as "currentTemperamentRevision",
+          '[]'::jsonb as photos
       `;
       if (!dog) {
         throw new Error("Dog was not persisted");
@@ -142,7 +144,8 @@ export class DogService {
         d.date_of_birth::text as "dateOfBirth",
         d.council_registration_confirmed as "councilRegistrationConfirmed",
         d.discoverable,
-        latest.revision_number as "currentTemperamentRevision"
+        latest.revision_number as "currentTemperamentRevision",
+        coalesce(media.photos, '[]'::jsonb) as photos
       from walkies.dog d
       join walkies.owner o on o.id = d.owner_id
       left join lateral (
@@ -152,6 +155,22 @@ export class DogService {
         order by revision_number desc
         limit 1
       ) latest on true
+      left join lateral (
+        select jsonb_agg(
+          jsonb_build_object(
+            'id', ma.id,
+            'mimeType', ma.mime_type,
+            'width', ma.width,
+            'height', ma.height,
+            'byteSize', ma.byte_size,
+            'position', ma.position,
+            'version', ma.manifest_version
+          ) order by ma.position
+        ) as photos
+        from walkies.media_manifest mm
+        join walkies.media_asset ma on ma.manifest_id = mm.id and ma.archived_at is null
+        where mm.dog_id = d.id
+      ) media on true
       where o.auth_user_id = ${principal.authUserId}
         and o.disabled_at is null
         and d.archived_at is null

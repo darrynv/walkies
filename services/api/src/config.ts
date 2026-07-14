@@ -5,6 +5,8 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   CORS_ORIGINS: z.string().default("http://localhost:3001"),
   SUPABASE_URL: z.string().url(),
+  SUPABASE_SECRET_KEY: z.string().min(20),
+  SUPABASE_MEDIA_BUCKET: z.string().min(1).default("profile-media"),
   SUPABASE_JWT_AUDIENCE: z.string().min(1).default("authenticated"),
   DATABASE_URL: z.string().url(),
   DATABASE_CA_CERT_PATH: z.string().min(1),
@@ -15,6 +17,8 @@ export interface ApiConfig {
   port: number;
   corsOrigins: string[];
   supabaseUrl: string;
+  supabaseSecretKey: string;
+  supabaseMediaBucket: string;
   supabaseJwtAudience: string;
   databaseUrl: string;
   databaseCaCertPath: string;
@@ -48,6 +52,8 @@ export function loadConfig(environment: NodeJS.ProcessEnv): ApiConfig {
     port: parsed.PORT,
     corsOrigins,
     supabaseUrl: parsed.SUPABASE_URL.replace(/\/$/, ""),
+    supabaseSecretKey: parsed.SUPABASE_SECRET_KEY,
+    supabaseMediaBucket: parsed.SUPABASE_MEDIA_BUCKET,
     supabaseJwtAudience: parsed.SUPABASE_JWT_AUDIENCE,
     databaseUrl: databaseUrl.toString(),
     databaseCaCertPath: parsed.DATABASE_CA_CERT_PATH,

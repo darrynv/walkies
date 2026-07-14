@@ -10,6 +10,7 @@ const databaseUrl = (host: string): string => {
 
 const baseEnvironment = {
   SUPABASE_URL: "https://walkies.supabase.co",
+  SUPABASE_SECRET_KEY: "sb_secret_test_server_only_key",
   DATABASE_URL: databaseUrl("db.walkies.test"),
   DATABASE_CA_CERT_PATH: "/run/secrets/supabase-ca.crt",
 };
@@ -34,6 +35,11 @@ describe("loadConfig", () => {
 
   it("requires a valid Supabase project URL", () => {
     expect(() => loadConfig({ ...baseEnvironment, SUPABASE_URL: "not-a-url" })).toThrow();
+  });
+
+  it("requires a server-only Supabase secret for private media", () => {
+    const { SUPABASE_SECRET_KEY: _secret, ...environment } = baseEnvironment;
+    expect(() => loadConfig(environment)).toThrow();
   });
 
   it("rejects placeholder database credentials", () => {

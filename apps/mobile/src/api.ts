@@ -1,6 +1,11 @@
 import type {
   DogInput,
   DogSummary,
+  MediaManifest,
+  MediaManifestInput,
+  MediaSubject,
+  MediaUploadIntent,
+  MediaUploadIntentInput,
   OwnerProfile,
   OwnerProfileInput,
   PackInput,
@@ -109,6 +114,51 @@ export async function createDog(
   });
   if (!created) throw new Error("Your dog may have been saved, but Walkies could not load the result. Return to your dogs and check before trying again.");
   return created;
+}
+
+export async function createMediaUploadIntent(
+  accessToken: string,
+  input: MediaUploadIntentInput,
+): Promise<MediaUploadIntent> {
+  const intent = await apiRequest<MediaUploadIntent>("/v1/media/uploads", accessToken, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  if (!intent) throw new Error("Walkies could not prepare this photo for upload.");
+  return intent;
+}
+
+export async function getMediaManifest(
+  accessToken: string,
+  subject: MediaSubject,
+): Promise<MediaManifest> {
+  const query = new URLSearchParams({ type: subject.type });
+  if (subject.type === "dog") query.set("dogId", subject.dogId);
+  return (await apiRequest<MediaManifest>(`/v1/media/manifest?${query}`, accessToken)) ?? { version: 0, assets: [] };
+}
+
+export async function commitMediaManifest(
+  accessToken: string,
+  input: MediaManifestInput,
+): Promise<MediaManifest> {
+  const manifest = await apiRequest<MediaManifest>("/v1/media/manifest", accessToken, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  if (!manifest) throw new Error("Your photos may have been saved, but Walkies could not load them.");
+  return manifest;
+}
+
+export async function getMediaReadUrl(
+  accessToken: string,
+  assetId: string,
+): Promise<{ url: string; expiresAt: string }> {
+  const result = await apiRequest<{ url: string; expiresAt: string }>(
+    `/v1/media/${encodeURIComponent(assetId)}/url`,
+    accessToken,
+  );
+  if (!result) throw new Error("Walkies could not load this photo.");
+  return result;
 }
 
 export function getTemperamentProfile(

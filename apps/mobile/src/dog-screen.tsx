@@ -11,11 +11,14 @@ import {
   type WeightClass,
 } from "@walkies/contracts";
 import { randomUUID } from "expo-crypto";
-import { Check, LogOut, Plus } from "lucide-react-native";
+import { Image } from "expo-image";
+import { Check, Image as ImageIcon, LogOut, Plus, UserRound } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 import {
   ApiError,
   createDog,
+  getMediaManifest,
+  getMediaReadUrl,
   listDogs,
   messageForApiError,
   saveTemperamentProfile,
@@ -37,6 +40,8 @@ import {
 import { supabase } from "./supabase";
 import { colors, styles } from "./theme";
 import { previousTemperamentStep } from "./navigation-decisions";
+import { loadStagedPhotos, saveLocalPhotos, type LocalPhoto } from "./media";
+import { DogGalleryEditor } from "./photo-components";
 
 const sexOptions = [
   { value: "female", label: "Female" },
@@ -145,7 +150,7 @@ function DogIdentityScreen({
 
   return (
     <Screen>
-      <SetupProgress step={2} />
+      <SetupProgress step={3} total={7} />
       <ScreenHeading>Now, who are we walking with?</ScreenHeading>
       <Text style={styles.body}>
         Start with the facts. Next, three short steps cover how your dog walks,
@@ -198,6 +203,43 @@ function DogIdentityScreen({
         loadingLabel="Saving dog details"
         onPress={() => void submit()}
       />
+    </Screen>
+  );
+}
+
+function DogPhotoScreen({ accessToken, dog, onContinue }: {
+  accessToken: string;
+  dog: DogSummary;
+  onContinue: (dog: DogSummary) => void;
+}) {
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function save() {
+    setLoading(true);
+    setError(null);
+    try {
+      const manifest = await saveLocalPhotos(accessToken, { type: "dog", dogId: dog.id }, 0, photos);
+      onContinue({ ...dog, photos: manifest.assets });
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <SetupProgress step={4} total={7} />
+      <ScreenHeading>Show us {dog.name}.</ScreenHeading>
+      <Text style={styles.body}>Add up to five clear photos. The cover photo appears first when relevant Pack members view {dog.name}'s profile.</Text>
+      <DogGalleryEditor photos={photos} onChange={setPhotos} onError={setError} />
+      {error ? <Notice kind="error" text={error} /> : null}
+      {photos.length > 0 ? <PrimaryButton label="Save photos and continue" loading={loading} loadingLabel="Saving photos" onPress={() => void save()} /> : null}
+      <Pressable accessibilityRole="button" disabled={loading} onPress={() => onContinue(dog)} style={({ pressed }) => [styles.textButton, styles.deferButton, pressed && styles.buttonPressed]}>
+        <Text style={styles.textButtonLabel}>Add later</Text>
+      </Pressable>
     </Screen>
   );
 }
@@ -341,7 +383,7 @@ function TemperamentWizard({
   return (
     <Screen footer={footer}>
       <FadeThrough motionKey={step}>
-        <SetupProgress step={step + 2} />
+        <SetupProgress step={step + 4} total={7} />
         <ScreenHeading focusKey={step}>
           {step === 1
             ? `How comfortable is ${dog.name} around others?`
@@ -455,17 +497,23 @@ function TemperamentWizard({
 }
 
 function HouseholdSummary({
+  accessToken,
   ownerName,
   dogs,
   onAdd,
   onFinish,
   onOpenPacks,
+  onEditOwner,
+  onEditPhotos,
 }: {
+  accessToken: string;
   ownerName: string;
   dogs: DogSummary[];
   onAdd: () => void;
   onFinish: (dog: DogSummary) => void;
   onOpenPacks: () => void;
+  onEditOwner: () => void;
+  onEditPhotos: (dog: DogSummary) => void;
 }) {
   const ready =
     dogs.length > 0 && dogs.every((dog) => dog.currentTemperamentRevision);
@@ -493,6 +541,10 @@ function HouseholdSummary({
   );
   const footer = (
     <>
+      <Pressable accessibilityRole="button" onPress={onEditOwner} style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}>
+        <UserRound color={colors.forest} size={19} />
+        <Text style={styles.secondaryButtonText}>Edit your profile photo</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         onPress={onAdd}
@@ -542,6 +594,7 @@ function HouseholdSummary({
           ]}
         >
           <View style={styles.dogBandHeader}>
+            <DogThumbnail accessToken={accessToken} dog={dog} />
             <View style={styles.flex}>
               <Text style={styles.dogName}>{dog.name}</Text>
               <Text style={styles.dogMeta}>
@@ -569,9 +622,84 @@ function HouseholdSummary({
               </Text>
             </Pressable>
           ) : null}
+          <Pressable accessibilityRole="button" onPress={() => onEditPhotos(dog)} style={({ pressed }) => [styles.textButton, pressed && styles.buttonPressed]}>
+            <ImageIcon color={colors.leaf} size={17} />
+            <Text style={styles.textButtonLabel}>Edit photos</Text>
+          </Pressable>
         </View>
       )}
     />
+  );
+}
+
+function DogThumbnail({ accessToken, dog }: { accessToken: string; dog: DogSummary }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const cover = dog.photos[0];
+
+  useEffect(() => {
+    let active = true;
+    if (!cover) {
+      setUrl(null);
+      return;
+    }
+    void getMediaReadUrl(accessToken, cover.id)
+      .then((result) => { if (active) setUrl(result.url); })
+      .catch(() => { if (active) setUrl(null); });
+    return () => { active = false; };
+  }, [accessToken, cover]);
+
+  return url ? (
+    <Image accessible accessibilityLabel={`${dog.name}'s cover photo`} cachePolicy="memory-disk" contentFit="cover" source={url} style={styles.dogThumbnail} transition={120} />
+  ) : (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.dogThumbnailPlaceholder}>
+      <Text style={styles.dogThumbnailInitial}>{dog.name.slice(0, 1).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+function DogPhotoSettings({ accessToken, dog, onBack, onSaved }: {
+  accessToken: string;
+  dog: DogSummary;
+  onBack: () => void;
+  onSaved: (dog: DogSummary) => void;
+}) {
+  const [photos, setPhotos] = useState<LocalPhoto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [manifestVersion, setManifestVersion] = useState(0);
+
+  useEffect(() => {
+    void getMediaManifest(accessToken, { type: "dog", dogId: dog.id })
+      .then(async (manifest) => {
+        setManifestVersion(manifest.version);
+        setPhotos(await loadStagedPhotos(accessToken, manifest.assets));
+      })
+      .catch((caught: unknown) => setError(messageFor(caught)));
+  }, [accessToken, dog.id]);
+
+  async function save() {
+    setLoading(true);
+    setError(null);
+    try {
+      const manifest = await saveLocalPhotos(accessToken, { type: "dog", dogId: dog.id }, manifestVersion, photos);
+      onSaved({ ...dog, photos: manifest.assets });
+      onBack();
+    } catch (caught) {
+      setError(messageFor(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Screen>
+      <Pressable accessibilityRole="button" onPress={onBack} style={({ pressed }) => [styles.textButton, pressed && styles.buttonPressed]}><Text style={styles.textButtonLabel}>Back to your dogs</Text></Pressable>
+      <ScreenHeading>{dog.name}'s photos</ScreenHeading>
+      <Text style={styles.body}>The cover photo appears first. Relevant Pack members can view these photos when planning a walk with {dog.name}.</Text>
+      <DogGalleryEditor photos={photos} onChange={setPhotos} onError={setError} />
+      {error ? <Notice kind="error" text={error} /> : null}
+      <PrimaryButton label="Save dog photos" loading={loading} loadingLabel="Saving dog photos" onPress={() => void save()} />
+    </Screen>
   );
 }
 
@@ -580,15 +708,17 @@ export function DogExperience({
   ownerName,
   onReady,
   onOpenPacks,
+  onEditOwner,
 }: {
   accessToken: string;
   ownerName: string;
   onReady?: (dogs: DogSummary[]) => void;
   onOpenPacks: () => void;
+  onEditOwner: () => void;
 }) {
   const [dogs, setDogs] = useState<DogSummary[]>([]);
   const [selectedDog, setSelectedDog] = useState<DogSummary | null>(null);
-  const [mode, setMode] = useState<"identity" | "temperament" | "summary">(
+  const [mode, setMode] = useState<"identity" | "photos" | "photo-settings" | "temperament" | "summary">(
     "summary",
   );
   const [loading, setLoading] = useState(true);
@@ -651,7 +781,38 @@ export function DogExperience({
             return updated;
           });
           setSelectedDog(dog);
+          setMode("photos");
+        }}
+      />
+    );
+  if (mode === "photos" && selectedDog)
+    return (
+      <DogPhotoScreen
+        accessToken={accessToken}
+        dog={selectedDog}
+        onContinue={(dog) => {
+          setDogs((current) => {
+            const updated = current.map((candidate) => candidate.id === dog.id ? dog : candidate);
+            onReady?.(updated);
+            return updated;
+          });
+          setSelectedDog(dog);
           setMode("temperament");
+        }}
+      />
+    );
+  if (mode === "photo-settings" && selectedDog)
+    return (
+      <DogPhotoSettings
+        accessToken={accessToken}
+        dog={selectedDog}
+        onBack={() => { setSelectedDog(null); setMode("summary"); }}
+        onSaved={(dog) => {
+          setDogs((current) => {
+            const updated = current.map((candidate) => candidate.id === dog.id ? dog : candidate);
+            onReady?.(updated);
+            return updated;
+          });
         }}
       />
     );
@@ -685,6 +846,7 @@ export function DogExperience({
     );
   return (
     <HouseholdSummary
+      accessToken={accessToken}
       dogs={dogs}
       onAdd={() => setMode("identity")}
       onFinish={(dog) => {
@@ -692,6 +854,8 @@ export function DogExperience({
         setMode("temperament");
       }}
       onOpenPacks={onOpenPacks}
+      onEditOwner={onEditOwner}
+      onEditPhotos={(dog) => { setSelectedDog(dog); setMode("photo-settings"); }}
       ownerName={ownerName}
     />
   );

@@ -35,6 +35,7 @@ Walkies must not feel like a cute pet social network. Avoid novelty-first dog co
 3. Guide the next responsible action. Each screen should make the safest useful next step clear without overwhelming the owner.
 4. Earn trust through clarity. Explain privacy, limitations, membership states, and organiser decisions in direct language at the moment they matter.
 5. Keep community practical and neighbourly. Design Packs around shared expectations and repeat local participation, not popularity or status.
+6. Use photos for recognition, not attention. Owner portraits and dog galleries are optional, private outside relevant Pack contexts, and never become popularity or safety signals.
 
 ## Accessibility & Inclusion
 

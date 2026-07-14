@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dogInputSchema,
+  mediaManifestInputSchema,
   packInputSchema,
   packJoinInputSchema,
   temperamentProfileInputSchema,
@@ -19,6 +20,50 @@ describe("dogInputSchema", () => {
 
     expect(result.name).toBe("Banjo");
     expect(result.breedLabels).toEqual(["Greyhound"]);
+  });
+});
+
+describe("mediaManifestInputSchema", () => {
+  const dogId = "10000000-0000-4000-8000-000000000001";
+  const uploadId = "20000000-0000-4000-8000-000000000001";
+  const item = { uploadId, width: 1200, height: 800, position: 0 };
+
+  it("accepts an ordered dog gallery of up to five photos", () => {
+    const items = Array.from({ length: 5 }, (_, position) => ({
+      ...item,
+      uploadId: `20000000-0000-4000-8000-00000000000${position + 1}`,
+      position,
+    }));
+
+    expect(mediaManifestInputSchema.parse({
+      subject: { type: "dog", dogId },
+      expectedVersion: 0,
+      items,
+    }).items).toHaveLength(5);
+  });
+
+  it("rejects more than one owner portrait", () => {
+    expect(() => mediaManifestInputSchema.parse({
+      subject: { type: "owner" },
+      expectedVersion: 0,
+      items: [item, { ...item, uploadId: "20000000-0000-4000-8000-000000000002", position: 1 }],
+    })).toThrow("An owner profile supports one portrait");
+  });
+
+  it("rejects duplicate or gapped positions", () => {
+    expect(() => mediaManifestInputSchema.parse({
+      subject: { type: "dog", dogId },
+      expectedVersion: 0,
+      items: [item, { ...item, uploadId: "20000000-0000-4000-8000-000000000002", position: 2 }],
+    })).toThrow("Photo positions must be unique and contiguous from zero");
+  });
+
+  it("requires exactly one retained asset or upload reference", () => {
+    expect(() => mediaManifestInputSchema.parse({
+      subject: { type: "owner" },
+      expectedVersion: 0,
+      items: [{ ...item, assetId: "30000000-0000-4000-8000-000000000001" }],
+    })).toThrow("Choose exactly one retained asset or uploaded image");
   });
 });
 

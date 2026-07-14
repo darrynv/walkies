@@ -91,6 +91,7 @@ export interface DogSummary extends DogInput {
   id: string;
   discoverable: boolean;
   currentTemperamentRevision: number | null;
+  photos: MediaAsset[];
 }
 
 export const ownerProfileInputSchema = z.object({
@@ -104,7 +105,91 @@ export type OwnerProfileInput = z.infer<typeof ownerProfileInputSchema>;
 
 export interface OwnerProfile extends OwnerProfileInput {
   id: string;
+  portrait: MediaAsset | null;
 }
+
+export const mediaMimeTypeSchema = z.enum(["image/jpeg", "image/webp"]);
+export type MediaMimeType = z.infer<typeof mediaMimeTypeSchema>;
+
+export const mediaSubjectSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("owner") }),
+  z.object({ type: z.literal("dog"), dogId: z.string().uuid() }),
+]);
+export type MediaSubject = z.infer<typeof mediaSubjectSchema>;
+
+export const mediaAssetSchema = z.object({
+  id: z.string().uuid(),
+  mimeType: mediaMimeTypeSchema,
+  width: z.number().int().min(160).max(4096),
+  height: z.number().int().min(160).max(4096),
+  byteSize: z.number().int().positive().max(8_000_000),
+  position: z.number().int().min(0).max(4),
+  version: z.number().int().positive(),
+});
+export type MediaAsset = z.infer<typeof mediaAssetSchema>;
+
+export const mediaUploadIntentInputSchema = z.object({
+  subject: mediaSubjectSchema,
+  mimeType: mediaMimeTypeSchema,
+  byteSize: z.number().int().positive().max(8_000_000),
+});
+export type MediaUploadIntentInput = z.infer<typeof mediaUploadIntentInputSchema>;
+
+export const mediaUploadIntentSchema = z.object({
+  uploadId: z.string().uuid(),
+  token: z.string().min(1),
+  path: z.string().min(1),
+  expiresAt: z.string().datetime({ offset: true }),
+});
+export type MediaUploadIntent = z.infer<typeof mediaUploadIntentSchema>;
+
+export const mediaManifestItemSchema = z.object({
+  assetId: z.string().uuid().optional(),
+  uploadId: z.string().uuid().optional(),
+  width: z.number().int().min(160).max(4096),
+  height: z.number().int().min(160).max(4096),
+  position: z.number().int().min(0).max(4),
+}).refine((item) => (item.assetId ? 1 : 0) + (item.uploadId ? 1 : 0) === 1, {
+  message: "Choose exactly one retained asset or uploaded image",
+});
+export type MediaManifestItem = z.infer<typeof mediaManifestItemSchema>;
+
+export const mediaManifestInputSchema = z.object({
+  subject: mediaSubjectSchema,
+  expectedVersion: z.number().int().min(0),
+  items: z.array(mediaManifestItemSchema).max(5),
+}).superRefine((manifest, context) => {
+  const maximum = manifest.subject.type === "owner" ? 1 : 5;
+  if (manifest.items.length > maximum) {
+    context.addIssue({
+      code: z.ZodIssueCode.too_big,
+      maximum,
+      type: "array",
+      inclusive: true,
+      exact: false,
+      path: ["items"],
+      message: manifest.subject.type === "owner"
+        ? "An owner profile supports one portrait"
+        : "A dog profile supports up to five photos",
+    });
+  }
+
+  const positions = manifest.items.map((item) => item.position).sort((left, right) => left - right);
+  if (positions.some((position, index) => position !== index)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["items"],
+      message: "Photo positions must be unique and contiguous from zero",
+    });
+  }
+});
+export type MediaManifestInput = z.infer<typeof mediaManifestInputSchema>;
+
+export const mediaManifestSchema = z.object({
+  version: z.number().int().min(0),
+  assets: z.array(mediaAssetSchema).max(5),
+});
+export type MediaManifest = z.infer<typeof mediaManifestSchema>;
 
 export const walkContextSchema = z.object({
   leadPolicy: z.enum(["on-lead", "off-lead", "mixed"]),

@@ -39,6 +39,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Walkies uses photos you choose to help relevant Pack members recognise you and your dogs.",
+          "cameraPermission": "Walkies uses the camera when you choose to take a profile photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-secure-store",
         {
           "configureAndroidBackup": true

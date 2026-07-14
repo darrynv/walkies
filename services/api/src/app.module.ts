@@ -8,18 +8,23 @@ import { DatabaseService } from "./database/database.service.js";
 import { DogController } from "./dogs/dog.controller.js";
 import { DogService } from "./dogs/dog.service.js";
 import { HealthController } from "./health.controller.js";
+import { MediaController } from "./media/media.controller.js";
+import { MediaService } from "./media/media.service.js";
+import { StorageClient } from "./media/storage.client.js";
 import { OwnerController } from "./owners/owner.controller.js";
 import { OwnerService } from "./owners/owner.service.js";
 import { PackController } from "./packs/pack.controller.js";
 import { PackService } from "./packs/pack.service.js";
 
 @Module({
-  controllers: [HealthController, AuthConfirmationController, OwnerController, DogController, PackController],
+  controllers: [HealthController, AuthConfirmationController, OwnerController, DogController, PackController, MediaController],
   providers: [
     DatabaseService,
     DogService,
+    MediaService,
     OwnerService,
     PackService,
+    StorageClient,
     {
       provide: supabaseJwtVerifierToken,
       useFactory: async (): Promise<SupabaseJwtVerifier> => {

@@ -43,14 +43,31 @@ export class OwnerService {
   async getProfile(principal: AuthPrincipal): Promise<OwnerProfile> {
     const [owner] = await this.database.sql<OwnerProfile[]>`
       select
-        id,
-        first_name as "firstName",
-        birth_month as "birthMonth",
-        birth_year as "birthYear",
-        suburb_code as "suburbCode"
-      from walkies.owner
-      where auth_user_id = ${principal.authUserId}
-        and disabled_at is null
+        o.id,
+        o.first_name as "firstName",
+        o.birth_month as "birthMonth",
+        o.birth_year as "birthYear",
+        o.suburb_code as "suburbCode",
+        portrait.asset as portrait
+      from walkies.owner o
+      left join lateral (
+        select jsonb_build_object(
+          'id', ma.id,
+          'mimeType', ma.mime_type,
+          'width', ma.width,
+          'height', ma.height,
+          'byteSize', ma.byte_size,
+          'position', ma.position,
+          'version', ma.manifest_version
+        ) as asset
+        from walkies.media_manifest mm
+        join walkies.media_asset ma on ma.manifest_id = mm.id and ma.archived_at is null
+        where mm.owner_id = o.id
+        order by ma.position
+        limit 1
+      ) portrait on true
+      where o.auth_user_id = ${principal.authUserId}
+        and o.disabled_at is null
     `;
     if (!owner) {
       throw new NotFoundException("Owner profile not found");
@@ -94,7 +111,8 @@ export class OwnerService {
           first_name as "firstName",
           birth_month as "birthMonth",
           birth_year as "birthYear",
-          suburb_code as "suburbCode"
+          suburb_code as "suburbCode",
+          null::jsonb as portrait
       `;
 
       if (!owner) {
