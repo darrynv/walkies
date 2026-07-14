@@ -8,6 +8,7 @@
   "scripts": {
     "build": "turbo build",
     "check": "pnpm typecheck && pnpm test && pnpm build",
+    "container:api": "docker build --file services/api/Dockerfile --tag walkies-api:local .",
     "db:lint": "supabase db lint --local --schema walkies --level warning --fail-on error",
     "db:reset:ci": "supabase db reset --local --no-seed",
     "expo:check": "pnpm --filter mobile expo:check",

@@ -36,6 +36,36 @@ The API requires a PostgreSQL connection URL and an explicit trusted CA bundle. 
 database password and CA runtime mount outside Git; local Supabase link artifacts under
 `supabase/.temp` are ignored automatically.
 
+## API container
+
+The API has a provider-neutral, multi-stage production image. It runs as a non-root user, exposes
+port `3000` by default, and reports container health through `GET /v1/health`.
+
+Build it from the repository root:
+
+```sh
+pnpm container:api
+```
+
+Supply secrets through the deployment platform at runtime, never as image build arguments. The
+database CA must be mounted into the container and `DATABASE_CA_CERT_PATH` must reference that
+container path. For example, to run the image locally with the existing ignored `.env` file:
+
+```sh
+docker run --rm --name walkies-api \
+	--env-file .env \
+	--env NODE_ENV=production \
+	--env DATABASE_CA_CERT_PATH=/run/secrets/database-ca.crt \
+	--mount type=bind,src="$PWD/supabase/.temp/pgdelta/pgdelta-target-ca.crt",dst=/run/secrets/database-ca.crt,readonly \
+	--publish 3000:3000 \
+	walkies-api:local
+```
+
+Any container platform can deploy the resulting image if it supports runtime environment
+variables, a read-only secret file mount, and HTTP traffic to `PORT`. Configure its health check
+as `/v1/health`. Set `CORS_ORIGINS` to the exact browser origins used by web clients; native Expo
+requests do not depend on browser CORS enforcement.
+
 ## Supabase boundary
 
 - Expo and Next.js use the Supabase publishable key for sign-in and session refresh.
@@ -77,3 +107,15 @@ immutable audit history while archiving generated dog and Pack fixtures:
 ```sh
 cd services/api && node --env-file=../../.env test/hosted-e2e.mjs
 ```
+
+The two-user Pack authorization matrix additionally requires confirmed `TEST_USER_2_EMAIL` and
+`TEST_USER_2_PASSWORD` credentials. It verifies cross-owner denial, open/request/hidden Pack
+behavior, applicant answers, co-organiser removal and privilege reset, invitation use limits, and
+hidden-Pack privacy. Generated fixtures are archived before a successful run is reported:
+
+```sh
+cd services/api && node --env-file=../../.env test/two-user-packs-e2e.mjs
+```
+
+These hosted suites must run only against a dedicated non-production project. Never expose their
+credentials to pull-request workflows or store them in tracked environment files.

@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "test:e2e:hosted": "node --env-file=../../.env test/hosted-e2e.mjs",
+    "test:e2e:two-user": "node --env-file=../../.env test/two-user-packs-e2e.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
