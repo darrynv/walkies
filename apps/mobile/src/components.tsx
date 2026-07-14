@@ -1,8 +1,58 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { AccessibilityInfo, ActivityIndicator, BackHandler, findNodeHandle, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type ListRenderItem } from "react-native";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { AccessibilityInfo, ActivityIndicator, Animated, BackHandler, Easing, findNodeHandle, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type ListRenderItem } from "react-native";
 import { ArrowRight, Mail } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, styles } from "./theme";
+
+const ReducedMotionContext = createContext(true);
+
+export function MotionProvider({ children }: { children: ReactNode }) {
+  const [reducedMotion, setReducedMotion] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active) setReducedMotion(enabled);
+    });
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReducedMotion);
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return <ReducedMotionContext.Provider value={reducedMotion}>{children}</ReducedMotionContext.Provider>;
+}
+
+export function FadeThrough({ children, motionKey, onMount = false }: { children: ReactNode; motionKey: string | number; onMount?: boolean }) {
+  const reducedMotion = useContext(ReducedMotionContext);
+  const opacity = useRef(new Animated.Value(1)).current;
+  const previousKey = useRef(motionKey);
+  const firstEffect = useRef(true);
+  const translateY = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const keyChanged = previousKey.current !== motionKey;
+    previousKey.current = motionKey;
+    const shouldAnimate = keyChanged || (firstEffect.current && onMount);
+    firstEffect.current = false;
+    opacity.stopAnimation();
+    translateY.stopAnimation();
+    if (reducedMotion || !shouldAnimate) {
+      opacity.setValue(1);
+      translateY.setValue(0);
+      return;
+    }
+    opacity.setValue(0.68);
+    translateY.setValue(4);
+    Animated.parallel([
+      Animated.timing(opacity, { duration: 180, easing: Easing.out(Easing.quad), toValue: 1, useNativeDriver: true }),
+      Animated.timing(translateY, { duration: 180, easing: Easing.out(Easing.quad), toValue: 0, useNativeDriver: true }),
+    ]).start();
+  }, [motionKey, onMount, opacity, reducedMotion, translateY]);
+
+  return <Animated.View style={{ opacity, transform: [{ translateY }] }}>{children}</Animated.View>;
+}
 
 export function useSystemBack(enabled: boolean, onBack: () => void) {
   useEffect(() => {
@@ -127,12 +177,7 @@ export function Notice({ kind, text }: { kind: "error" | "success"; text: string
     if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(text);
   }, [text]);
 
-  return (
-    <View accessibilityLiveRegion={kind === "error" ? "assertive" : "polite"} accessibilityRole={kind === "error" ? "alert" : undefined} style={[styles.notice, kind === "error" ? styles.errorNotice : styles.successNotice]}>
-      {kind === "success" ? <Mail accessibilityElementsHidden color={colors.leaf} importantForAccessibility="no-hide-descendants" size={18} /> : null}
-      <Text style={styles.noticeText}>{text}</Text>
-    </View>
-  );
+  return <FadeThrough motionKey={`${kind}:${text}`} onMount><View accessibilityLiveRegion={kind === "error" ? "assertive" : "polite"} accessibilityRole={kind === "error" ? "alert" : undefined} style={[styles.notice, kind === "error" ? styles.errorNotice : styles.successNotice]}>{kind === "success" ? <Mail accessibilityElementsHidden color={colors.leaf} importantForAccessibility="no-hide-descendants" size={18} /> : null}<Text style={styles.noticeText}>{text}</Text></View></FadeThrough>;
 }
 
 export function LoadingScreen() {

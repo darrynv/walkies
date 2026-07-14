@@ -8,7 +8,7 @@ import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "./src/auth-screen";
-import { LoadingScreen } from "./src/components";
+import { LoadingScreen, MotionProvider } from "./src/components";
 import { SignedInApp } from "./src/owner-screen";
 import { useSession } from "./src/use-session";
 
@@ -29,8 +29,10 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      {fontsLoaded ? <NavigationContainer><AppContent /></NavigationContainer> : <LoadingScreen />}
+      <MotionProvider>
+        <StatusBar style="dark" />
+        {fontsLoaded ? <NavigationContainer><AppContent /></NavigationContainer> : <LoadingScreen />}
+      </MotionProvider>
     </SafeAreaProvider>
   );
 }

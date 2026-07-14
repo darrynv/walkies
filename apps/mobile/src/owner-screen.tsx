@@ -79,7 +79,7 @@ export function SignedInApp({ accessToken }: { accessToken: string }) {
   if (error) return <Screen><ScreenHeading>We could not load your profile.</ScreenHeading><Notice kind="error" text={error} /><PrimaryButton label="Try again" onPress={() => setLoadAttempt((attempt) => attempt + 1)} /><Pressable accessibilityRole="button" style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]} onPress={() => void supabase.auth.signOut()}><Text style={styles.secondaryButtonText}>Return to sign in</Text></Pressable></Screen>;
   if (!owner) return <OwnerOnboarding accessToken={accessToken} onSaved={setOwner} />;
   return (
-    <SignedInStack.Navigator screenOptions={{ headerShown: false }}>
+    <SignedInStack.Navigator screenOptions={{ animation: "default", animationMatchesGesture: true, headerShown: false }}>
       <SignedInStack.Screen name="Dogs">
         {({ navigation }) => <DogExperience accessToken={accessToken} onOpenPacks={() => navigation.navigate("Packs")} onReady={setDogs} ownerName={owner.firstName} />}
       </SignedInStack.Screen>
