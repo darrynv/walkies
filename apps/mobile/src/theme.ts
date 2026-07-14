@@ -88,6 +88,10 @@ export const styles = StyleSheet.create({
     marginTop: 16,
     marginBottom: 10,
   },
+  progressBlock: { marginTop: 16, marginBottom: 16 },
+  progressLabel: { color: colors.rust, fontSize: 12, fontFamily: "Manrope_800ExtraBold", marginBottom: 8 },
+  progressTrack: { height: 4, overflow: "hidden", borderRadius: 2, backgroundColor: colors.soft },
+  progressFill: { height: 4, borderRadius: 2, backgroundColor: colors.rust },
   title: {
     color: colors.ink,
     fontSize: 36,
@@ -234,6 +238,7 @@ export const styles = StyleSheet.create({
   dogMeta: { color: colors.body, fontSize: 14, lineHeight: 21, fontFamily: "Manrope_400Regular", marginTop: 5 },
   statusText: { color: colors.leaf, fontSize: 12, fontFamily: "Manrope_800ExtraBold" },
   textButton: { minHeight: minimumTouchTarget, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, alignSelf: "flex-start" },
+  deferButton: { alignSelf: "center", marginTop: 8 },
   textButtonLabel: { color: colors.leaf, fontSize: 14, fontFamily: "Manrope_800ExtraBold" },
   disclaimer: { color: colors.muted, fontSize: 12, lineHeight: 18, fontFamily: "Manrope_400Regular", marginTop: 22 },
   packHeader: { flexDirection: "row", alignItems: "flex-start", gap: 16, marginBottom: 20 },
@@ -242,4 +247,8 @@ export const styles = StyleSheet.create({
   rowPressed: { backgroundColor: colors.success },
   packDescription: { color: colors.body, fontSize: 13, lineHeight: 19, fontFamily: "Manrope_400Regular", marginTop: 8 },
   packCount: { flexDirection: "row", alignItems: "center", gap: 5 },
+  emptyState: { paddingVertical: 32 },
+  emptyIcon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: colors.success, marginBottom: 18 },
+  emptyTitle: { color: colors.ink, fontSize: 22, fontFamily: "Fraunces_700Bold", marginBottom: 8 },
+  emptyText: { color: colors.body, fontSize: 15, lineHeight: 22, fontFamily: "Manrope_400Regular", marginBottom: 18 },
 });

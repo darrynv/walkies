@@ -6,7 +6,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { LogOut } from "lucide-react-native";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { getOwnerProfile, messageForApiError, saveOwnerProfile } from "./api";
-import { Field, LoadingScreen, Notice, PrimaryButton, Screen, ScreenHeading } from "./components";
+import { Field, LoadingScreen, Notice, PrimaryButton, Screen, ScreenHeading, SetupProgress } from "./components";
 import { DogExperience } from "./dog-screen";
 import { PackWorkspace } from "./pack-screen";
 import { supabase } from "./supabase";
@@ -49,7 +49,7 @@ function OwnerOnboarding({ accessToken, onSaved }: { accessToken: string; onSave
 
   return (
     <Screen>
-      <Text style={styles.step}>STEP 1 OF 2</Text><ScreenHeading>First, the person holding the lead.</ScreenHeading><Text style={styles.body}>We only show your first name and suburb. Your precise home location is never public.</Text>
+      <SetupProgress step={1} /><ScreenHeading>First, the person holding the lead.</ScreenHeading><Text style={styles.body}>We only show your first name and suburb. Your precise home location is never public.</Text>
       <Field label="First name" maxLength={80} onChangeText={setFirstName} placeholder="Darryn" value={firstName} />
       <Field autoCapitalize="words" label="Suburb or postcode" maxLength={24} onChangeText={setSuburbCode} placeholder="Newtown or 2042" value={suburbCode} />
       <View style={[styles.row, (fontScale >= 1.5 || width < 360) && styles.rowStacked]}><View style={styles.rowItem}><Field keyboardType="number-pad" label="Birth month" maxLength={2} onChangeText={setBirthMonth} placeholder="MM" value={birthMonth} /></View><View style={styles.rowItem}><Field keyboardType="number-pad" label="Birth year" maxLength={4} onChangeText={setBirthYear} placeholder="YYYY" value={birthYear} /></View></View>

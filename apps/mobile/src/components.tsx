@@ -164,6 +164,16 @@ export function ScreenHeading({ children, focusKey }: { children: ReactNode; foc
   return <Text accessibilityRole="header" ref={headingRef} style={styles.title}>{children}</Text>;
 }
 
+export function SetupProgress({ step, total = 5 }: { step: number; total?: number }) {
+  const progress = `${Math.round((step / total) * 100)}%` as `${number}%`;
+  return (
+    <View accessibilityLabel={`Setup step ${step} of ${total}`} accessibilityRole="progressbar" accessibilityValue={{ max: total, min: 1, now: step }} style={styles.progressBlock}>
+      <Text style={styles.progressLabel}>SETUP {step} OF {total}</Text>
+      <View importantForAccessibility="no-hide-descendants" style={styles.progressTrack}><View style={[styles.progressFill, { width: progress }]} /></View>
+    </View>
+  );
+}
+
 export function PrimaryButton({ label, loading, onPress }: { label: string; loading?: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ busy: loading, disabled: loading }} disabled={loading} onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && styles.buttonPressed, loading && styles.buttonDisabled]}>
